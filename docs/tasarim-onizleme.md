@@ -18,3 +18,5 @@ Görseller yerleşik ImageGen ile oluşturuldu, WebP olarak `public/tasarim` kla
 - `antrasit.webp`: Koyu kayrak taşında ışık alan üç sculptural sarı altın bilezik. Yatay 3:2, fotoğrafın solunda web metni için doğal koyu alan, metinsiz ve logosuz.
 
 Dört örnek ürün fotoğrafı yerleşik ImageGen ile açık kireç taşı üzerinde tek karelik bir 2 × 2 ürün çekimi olarak oluşturuldu ve kartlara ayrıldı. İlk karede sade altın halka, ikinci karede tek taşlı ince kolye, üçüncü karede düğümlü bilezik, dördüncü karede halka küpeler yer alır. Dosyalar `public/tasarim/demo-urun/` altında. Panelden yüklenen fotoğraf önceliklidir.
+
+Bileklik, alyans, çeyrek ve gram altın görselleri proje için kodla üç boyutlu çizildi. Set görseli projedeki kolye ve küpe fotoğraflarının birleşimidir. Başka mağazanın fotoğrafı kullanılmadı.

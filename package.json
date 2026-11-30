@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "preview": "node scripts/local-server.mjs preview",
+    "prices": "node --experimental-strip-types scripts/refresh-prices.mts 600",
     "test:panel": "node --experimental-strip-types scripts/test-panel.mts"
   },
   "dependencies": {

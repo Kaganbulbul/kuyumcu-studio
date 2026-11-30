@@ -1,21 +1,19 @@
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { products } from "../src/lib/catalog.ts";
+import { categories } from "../src/lib/categories.ts";
 import { demoPricing } from "../src/lib/demo-pricing.ts";
 import { formatPrice } from "../src/lib/format-price.ts";
+import { formatSpecs } from "../src/lib/format-specs.ts";
 import { fetchHasAltinSalesQuote } from "../src/lib/ozan-doviz.ts";
 import { evaluatePrice } from "../src/lib/pricing.ts";
 
 const output = new URL("../out/pages-preview/", import.meta.url);
 const source = new URL("../public/tasarim/", import.meta.url);
-const productList = [
-  { id: "ince-halka", name: "İnce Halka", category: "Yüzük", karat: 22 },
-  { id: "isik", name: "Işık", category: "Kolye", karat: 14 },
-  { id: "dugum", name: "Düğüm", category: "Bilezik", karat: 22, demoWeightMilligrams: 9_000 },
-  { id: "denge", name: "Denge", category: "Küpe", karat: 14, demoWeightMilligrams: 2_500 },
-];
+const variants = new URL("boyut/", source);
 const sampleQuoteKurus = 610_000;
 const snapshotTime = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul",
+  hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul",
 });
 let quote = null;
 if (process.argv.includes("--live-quote")) {
@@ -28,13 +26,12 @@ if (process.argv.includes("--live-quote")) {
 
 const rate = quote?.quoteKurusPerGram ?? sampleQuoteKurus;
 const priceNote = quote
-  ? `Demo fiyatları <time datetime="${quote.fetchedAt}">${snapshotTime.format(new Date(quote.fetchedAt))}</time> itibarıyla güncellendi.`
-  : "Örnek demo fiyatları gösteriliyor.";
-const gramFormat = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 3 });
+  ? `<time class="pagesTime">${snapshotTime.format(new Date(quote.fetchedAt))}</time>`
+  : "";
 
-const cards = productList.map(({ id, name, category, karat, demoWeightMilligrams }) => {
+const cards = products.map(({ id, name, category }) => {
   const pricing = demoPricing[id];
-  const grams = gramFormat.format((pricing?.weightMilligrams ?? demoWeightMilligrams) / 1000);
+  const specs = pricing ? formatSpecs(pricing) : "";
   const price = pricing
     ? formatPrice(evaluatePrice({ ...pricing, quoteKurusPerGram: rate }).priceKurus)
     : null;
@@ -42,17 +39,17 @@ const cards = productList.map(({ id, name, category, karat, demoWeightMilligrams
   return `
   <article class="product" data-category="${category}">
     <div class="productImage">
-      <img src="./assets/${id}.webp" alt="${name}, temsili ürün görseli" width="580" height="580" loading="lazy">
+      <img src="./assets/${id}-400.webp" srcset="./assets/${id}-240.webp 240w, ./assets/${id}-400.webp 400w, ./assets/${id}.webp 580w" sizes="(max-width: 1119px) 45vw, 280px" alt="${name}, temsili ürün görseli" width="580" height="580" decoding="async" loading="lazy">
     </div>
     <div class="productContent">
       <p>${category}</p><h3>${name}</h3>
-      <p class="pagesProductSpecs">${karat} ayar · ${grams} g</p>
+      ${specs ? `<p class="productSpecs">${specs}</p>` : ""}
       ${price ? `<p class="productPrice">Demo fiyatı: <strong>${price}</strong></p>` : '<p class="productPrice">Fiyat sorunuz.</p>'}
       <a class="pagesWhatsApp" href="https://wa.me/?text=${message}" aria-label="${name} için WhatsApp’ı aç">WhatsApp’a geç</a>
     </div>
   </article>`;
 }).join("");
-const filters = ["Tümü", ...productList.map(({ category }) => category)]
+const filters = ["Tümü", ...categories.filter((category) => products.some((product) => product.category === category))]
   .map((item) => `<button type="button" data-filter="${item}" aria-pressed="${item === "Tümü"}">${item}</button>`).join("");
 
 const css = await readFile(new URL("../src/components/storefront.module.css", import.meta.url), "utf8");
@@ -73,6 +70,9 @@ function versionedAsset(name, content) {
   return `./${name}?v=${version}`;
 }
 
+const heroSrcset = [480, 800, 1200].map((width) => `./assets/petrol-${width}.webp ${width}w`).join(", ") + ", ./assets/petrol.webp 1500w";
+const heroSizes = "(max-width: 760px) 100vw, (max-width: 1320px) 70vw, 915px";
+
 const html = `<!doctype html>
 <html lang="tr">
 <head>
@@ -81,7 +81,9 @@ const html = `<!doctype html>
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="Kuyumcu Studio için petrol mavisi vitrin tasarımı ve örnek ürünler.">
   <title>Lâl Kuyumculuk · Görsel demo</title>
-  <link rel="stylesheet" href="${versionedAsset("styles.css", styles)}">
+  <link rel="icon" href="data:,">
+  <link rel="preload" as="image" href="./assets/petrol-800.webp" imagesrcset="${heroSrcset}" imagesizes="${heroSizes}" fetchpriority="high">
+  <style>${styles}</style>
   <script src="${versionedAsset("filters.js", filtersScript)}" defer></script>
 </head>
 <body>
@@ -96,20 +98,19 @@ const html = `<!doctype html>
   </header>
   <main id="icerik">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="heroVisual"><img src="./assets/petrol.webp" alt="Petrol mavisi kumaş üzerinde altın bilezikler takan bir el" width="1500" height="1000" fetchpriority="high"></div>
+      <div class="heroVisual"><img src="./assets/petrol-800.webp" srcset="${heroSrcset}" sizes="${heroSizes}" alt="Petrol mavisi kumaş üzerinde altın bilezikler takan bir el" width="1500" height="1000" fetchpriority="high"></div>
       <div class="heroContent">
         <p class="kicker"><span aria-hidden="true"></span> LÂL KOLEKSİYONU</p>
         <h1 id="hero-title">Altının en<br><em>sade hâli.</em></h1>
-        <p class="heroDescription">Sade halkalar, ince kolyeler ve altın bileziklerden oluşan örnek vitrin.</p>
+        <p class="heroDescription">Bileklikten gram altına, her kategoriden örnek ürünlerin yer aldığı vitrin.</p>
         <a class="primary" href="#koleksiyon">Koleksiyonu keşfet</a>
       </div>
     </section>
     <section id="koleksiyon" class="collection" aria-labelledby="collection-title">
       <div class="collectionInner">
-        <div class="collectionTop"><h2 id="collection-title">Koleksiyon</h2>
+        <div class="collectionTop"><div class="pagesHeading"><h2 id="collection-title">Koleksiyon</h2>${priceNote}</div>
           <div class="filters" aria-label="Ürün kategorileri" role="group" id="filtreler" hidden>${filters}</div>
         </div>
-        <p class="pagesPriceNote">${priceNote}</p>
         <p class="srOnly" id="filtre-sonucu" role="status"></p>
         <div class="products">${cards}</div>
       </div>
@@ -127,9 +128,9 @@ const html = `<!doctype html>
 await mkdir(new URL("./assets/", output), { recursive: true });
 await Promise.all([
   writeFile(new URL("./index.html", output), html),
-  writeFile(new URL("./styles.css", output), styles),
   writeFile(new URL("./filters.js", output), filtersScript),
   copyFile(new URL("petrol.webp", source), new URL("./assets/petrol.webp", output)),
-  ...productList.map(({ id }) => copyFile(new URL(`demo-urun/${id}.webp`, source), new URL(`./assets/${id}.webp`, output))),
+  ...products.map(({ id }) => copyFile(new URL(`demo-urun/${id}.webp`, source), new URL(`./assets/${id}.webp`, output))),
+  ...(await readdir(variants)).map((file) => copyFile(new URL(file, variants), new URL(`./assets/${file}`, output))),
 ]);
 console.log("GitHub Pages görsel önizlemesi out/pages-preview/ altında hazır.");

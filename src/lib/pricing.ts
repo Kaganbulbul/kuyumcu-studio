@@ -4,6 +4,8 @@ export interface PriceInputs {
   additionalMillesimal: number;
   quoteKurusPerGram: number;
   publishedPriceKurus?: number;
+  /** Return to the target price even when the published price is inside the band. */
+  recenter?: boolean;
 }
 
 export function evaluatePrice({
@@ -12,6 +14,7 @@ export function evaluatePrice({
   additionalMillesimal,
   quoteKurusPerGram,
   publishedPriceKurus,
+  recenter = false,
 }: PriceInputs) {
   const positiveInputs = [weightMilligrams, purityMillesimal, quoteKurusPerGram];
   if (
@@ -48,6 +51,9 @@ export function evaluatePrice({
   }
   if (comparablePrice > baseNumerator * BigInt(10350)) {
     return { action: "decrease", priceKurus: targetPriceKurus } as const;
+  }
+  if (recenter && publishedPriceKurus !== targetPriceKurus) {
+    return { action: "refresh", priceKurus: targetPriceKurus } as const;
   }
   return { action: "keep", priceKurus: publishedPriceKurus } as const;
 }

@@ -87,7 +87,6 @@ export async function saveProduct(form: FormData) {
     redirect(editor + "notice=invalid#urun-formu");
   }
   if (hasInputs && (
-    ["Sarrafiye", "Gram altın"].includes(category) ||
     !/^\d{1,5}(?:\.\d{1,3})?$/.test(grams) || weightMilligrams <= 0 ||
     !/^\d{1,4}$/.test(purity) || purityMillesimal < 1 || purityMillesimal > 1000 ||
     !/^\d{1,4}$/.test(additional) || additionalMillesimal > 1000

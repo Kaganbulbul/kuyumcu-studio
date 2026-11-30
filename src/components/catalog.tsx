@@ -3,6 +3,7 @@ import type { CatalogProduct } from "@/lib/catalog-store";
 import { catalogHref, matchesCatalogQuery } from "@/lib/catalog-filter";
 import { categories } from "@/lib/categories";
 import { formatPrice } from "@/lib/format-price";
+import { formatSpecs } from "@/lib/format-specs";
 import { productWhatsApp } from "@/lib/whatsapp";
 import { ProductImage } from "./product-image";
 import styles from "./storefront.module.css";
@@ -58,16 +59,18 @@ export function ProductGrid({ products, whatsapp, website }: ContactSettings & {
     <div className={styles.products}>
       {products.map((product) => {
         const detail = `/urun/${product.id}`;
+        const specs = formatSpecs(product);
         const contact = productWhatsApp(whatsapp, website, product.id, product.name);
         return (
           <article className={styles.product} key={product.id}>
-            <Link href={detail} className={styles.productImage} aria-label={`${product.name} ürününü incele`}>
+            <Link href={detail} prefetch className={styles.productImage} aria-label={`${product.name} ürününü incele`}>
               <ProductImage {...product} />
             </Link>
             <div className={styles.productContent}>
               <p>{product.category}{product.material && ` · ${product.material}`}</p>
-              <h3><Link href={detail}>{product.name}</Link></h3>
-              {product.priceKurus !== null && <p className={styles.productPrice}>Demo fiyatı: {formatPrice(product.priceKurus)}</p>}
+              <h3><Link href={detail} prefetch>{product.name}</Link></h3>
+              {specs && <p className={styles.productSpecs}>{specs}</p>}
+              <p className={styles.productPrice}>{product.priceKurus === null ? "Fiyat sorunuz." : `Demo fiyatı: ${formatPrice(product.priceKurus)}`}</p>
               {contact ? (
                 <a className={styles.productAction} href={contact} aria-label={`${product.name} için WhatsApp’tan bilgi al`}>WhatsApp’tan sor</a>
               ) : <Link className={styles.productAction} href={detail}>Ürünü incele</Link>}

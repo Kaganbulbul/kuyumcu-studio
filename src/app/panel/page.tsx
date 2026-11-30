@@ -9,7 +9,7 @@ import { login, logout, saveProduct, saveSettings } from "./actions";
 const notices: Record<string, string> = {
   login: "Parola geçersiz.",
   invalid: "Ürün adını, kategoriyi ve metin alanlarını kontrol edin.",
-  pricing: "Fiyat için gram, ayar milyemi ve ek milyemin üçünü de doldurun. Sarrafiye ve gram altın için bu alanları boş bırakın.",
+  pricing: "Fiyat için gram, ayar milyemi ve ek milyemin üçünü de doldurun.",
   photo: "Fotoğraf JPEG, PNG veya WebP olmalı ve 750 KB’yi geçmemeli.",
   conflict: "Ürün başka bir oturumda değişti. Güncel bilgileri kontrol edip tekrar kaydedin.",
   saved: "Ürün kaydedildi.",
@@ -100,7 +100,7 @@ function ProductForm({ product }: { product?: AdminProduct }) {
         {product?.hasPhoto && <label className="panel-checkbox"><input name="removePhoto" type="checkbox" />Fotoğrafı kaldır</label>}
         <fieldset>
           <legend>Fiyat hesabı</legend>
-          <p>Fiyat hesaplanacaksa üç alanı da doldurun. Sarrafiye ve gram altın için boş bırakın.</p>
+          <p>Fiyat hesaplanacaksa üç alanı da doldurun. Gram ve ayar vitrinde görünür, ek milyem görünmez. Ek milyem yoksa 0 yazın.</p>
           <div className="panel-fields">
             <label>Gram<input name="grams" inputMode="decimal" defaultValue={product?.weightMilligrams == null ? "" : product.weightMilligrams / 1000} /></label>
             <label>Ayar milyemi<input name="purity" inputMode="numeric" defaultValue={product?.purityMillesimal ?? ""} placeholder="916" /></label>
@@ -122,7 +122,7 @@ const istanbulTime = new Intl.DateTimeFormat("tr-TR", {
 function QuoteStatus() {
   const { quote, lastCheck } = getQuoteStatus();
   return (
-    <section className="panel-card" aria-label="Ozan Döviz kur durumu">
+    <section className="panel-card" aria-label="Has altın kur durumu">
       <h2>Has Altın Satış</h2>
       {quote ? <p>Son başarılı okuma: {formatPrice(quote.rateKurus)} / gram · <time dateTime={quote.observedAt}>{istanbulTime.format(new Date(quote.observedAt))}</time></p>
         : <p>Henüz geçerli bir kur okunmadı.</p>}

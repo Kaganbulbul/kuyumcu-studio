@@ -8,6 +8,7 @@ import styles from "@/components/storefront.module.css";
 import { catalogHref } from "@/lib/catalog-filter";
 import { getCatalogProduct, getShopSettings, listCatalogProducts } from "@/lib/catalog-store";
 import { formatPrice } from "@/lib/format-price";
+import { formatSpecs } from "@/lib/format-specs";
 import { productWhatsApp } from "@/lib/whatsapp";
 
 export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
@@ -18,6 +19,7 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
 
   const { whatsapp, website } = getShopSettings();
   const contact = productWhatsApp(whatsapp, website, product.id, product.name);
+  const specs = formatSpecs(product);
   const related = listCatalogProducts()
     .filter((item) => item.id !== product.id && item.category === product.category)
     .slice(0, 4);
@@ -37,6 +39,7 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
               <p className={styles.kicker}><span aria-hidden="true" />{product.category}</p>
               <h1>{product.name}</h1>
               {product.material && <p className={styles.detailMaterial}>{product.material}</p>}
+              {specs && <p className={styles.detailSpecs}>{specs}</p>}
               <p className={styles.detailPrice}>
                 {product.priceKurus === null ? "Fiyat bilgisi için mağazaya danış." : `Demo fiyatı: ${formatPrice(product.priceKurus)}`}
               </p>

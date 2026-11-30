@@ -45,7 +45,7 @@ Yerel önizlemede [kuyumcu panelini](http://localhost:3100/panel) aç ve `.data/
 node --experimental-strip-types scripts/refresh-prices.mts
 ```
 
-Bu komut Ozan Döviz Has Altın Satış verisini bir kez okur ve demo fiyatlarını günceller. Komuta saniye cinsinden bir aralık verirsen açık kaldığı sürece kontrolleri tekrarlar. Web sunucusu ve güncelleme komutu aynı dizinden çalıştığında `.data/catalog.sqlite` dosyasını paylaşır. Başka bir dosya kullanmak için iki süreçte de aynı mutlak `KUYUMCU_DB_PATH` değerini ver. Kur alınamadığında kaydedilmiş fiyat korunur. İki demo ürünü hesaplanabilir, kalan iki ürün için fiyat görünmez.
+Bu komut Ozan Döviz Has Altın Satış verisini bir kez okur ve demo fiyatlarını günceller. `npm run prices` açık kaldığı sürece kuru 10 dakikada bir okur ve fiyatları tam %3 hedefe döndürür. Komuta saniye cinsinden başka bir aralık da verilebilir. 10 dakikadan sık okumalarda aradaki okumalar yalnızca eşik aşılırsa fiyatı değiştirir. Web sunucusu ve güncelleme komutu aynı dizinden çalıştığında `.data/catalog.sqlite` dosyasını paylaşır. Başka bir dosya kullanmak için iki süreçte de aynı mutlak `KUYUMCU_DB_PATH` değerini ver. Kur alınamadığında kaydedilmiş fiyat korunur. Dokuz demo ürününün tamamı hesaplanır.
  Başka projeden dosya, hesap veya secret taşınmadı. Çizimler ve marka örnektir; gerçek satış/fiyat/iletişim içermez.
 Tek uygulama seçimi [Next.js kurulum dokümanını](https://nextjs.org/docs/app/getting-started/installation) temel alır. Next.js + TypeScript tanıdık kalırken ayrı servis işletme ihtiyacını erteler.
 
@@ -56,6 +56,8 @@ Tek uygulama seçimi [Next.js kurulum dokümanını](https://nextjs.org/docs/app
 node --experimental-strip-types scripts/build-pages-preview.mjs
 ```
 
-Çıktı `out/pages-preview/` klasörüne yazılır. Bu demo örnek ürünleri, kategori filtresini ve ürün adını içeren WhatsApp bağlantılarını gösterir. GitHub Action, yayın sırasında yapılandırılan kur kaynağından iki temsili ürünün fiyatını hesaplar. Kaynak okunamazsa örnek fiyatlar gösterilir. Vitrin ürünlerin temsili ayar ve gram bilgisini gösterir. Kaynak adı ve ham kur, yayımlanan pakete dahil edilmez. Sayfa fiyatları yeni yayına kadar sabit gösterir. WhatsApp açılınca alıcıyı ziyaretçi seçer.
+Çıktı `out/pages-preview/` klasörüne yazılır. Bu demo örnek ürünleri, kategori filtresini ve ürün adını içeren WhatsApp bağlantılarını gösterir. GitHub Action, yayın sırasında yapılandırılan kur kaynağından temsili ürünlerin fiyatını hesaplar. Kaynak okunamazsa örnek fiyatlar gösterilir. Vitrin ürünlerin temsili ayar ve gram bilgisini gösterir. Kaynak adı ve ham kur, yayımlanan pakete dahil edilmez. Sayfa fiyatları yeni yayına kadar sabit gösterir. Kur okunduysa başlığın yanında yalnızca saat yazar. WhatsApp açılınca alıcıyı ziyaretçi seçer.
+
+Demo görseli eklendiğinde veya değiştiğinde `node scripts/build-image-variants.mjs` çalıştır ve `public/tasarim/boyut/` çıktısını Git'e ekle.
 
 İlk kurulumda depoda **Settings → Pages → Source → GitHub Actions** seç. Görsel demo dosyaları `main` dalına gönderildiğinde yayın otomatik güncellenir. **Actions → Görsel demo yayını → Run workflow** ile manuel yayın da başlatılabilir. Yayın adresi tamamlanan işin sayfasında görünür.

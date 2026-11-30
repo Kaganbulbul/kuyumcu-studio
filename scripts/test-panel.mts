@@ -79,7 +79,7 @@ try {
   const unauthorized = await submit(editor, "grams", formWith(fields), false);
   assert.equal(unauthorized.status,303);
   assert.equal(unauthorized.headers.get("location"),"/panel");
-  assert.equal((await products()).length,4);
+  assert.equal((await products()).length,9);
 
   const draft = formWith(fields);
   draft.set("photo", new Blob([png], {type:"image/png"}), "test.png");
@@ -128,6 +128,15 @@ try {
   assert.match(home, /Koleksiyonda ara/);
   assert.match(detail, /Bulunduğun yer/);
   assert.match(detail, /53\.480,90/);
+  assert.match(detail, /22 ayar · 7 g/);
+  assert.match(home, /22 ayar · 7 g/);
+  assert.match(home, /24 ayar · 1 g/);
+  assert.doesNotMatch(home, /Fiyat sorunuz/);
+  const publicApi = await (await get("/api/products")).text();
+  for (const page of [home, detail, publicApi]) assert.doesNotMatch(page, /ozan/i);
+  assert.doesNotMatch(publicApi, /additionalMillesimal/);
+  assert.equal((await products()).find(p=>p.id==="gram-altin")?.priceKurus, 625159);
+  assert.equal((await products()).find(p=>p.id==="ceyrek-altin")?.priceKurus, 1007165);
 
   const categoryPage = await (await get("/?kategori=" + encodeURIComponent("Yüzük"))).text();
   assert.ok(categoryPage.includes(fields.name));
@@ -156,17 +165,31 @@ try {
     assert.equal(afterQuoteResponse.headers.get("set-cookie"), null);
     const afterQuote = await afterQuoteResponse.text();
     assert.match(afterQuote, /Mağaza paneli/);
+    assert.doesNotMatch(afterQuote, /ozan/i);
     assert.match(afterQuote, /54\.357,63/);
     assert.match(afterQuote, /Son kur okuması başarısız/);
     assert.doesNotMatch(afterQuote, devClient);
     assert.equal(formAction(afterQuote), actionBeforeQuote);
   }
+  const currentPrice = async () => (await products()).find(p=>p.id===id)?.priceKurus;
+  // Inside the band and before ten minutes: keep.
+  applyCatalogQuote(621000, "2026-11-30T00:05:01.000Z");
+  assert.equal(await currentPrice(), 5435763);
+  // Ten minutes after the last refresh: back to the target, even at an unchanged rate.
+  applyCatalogQuote(621000, "2026-11-30T00:10:01.000Z");
+  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 621000 * 1.03));
+  // A large move before the next refresh still crosses the threshold.
+  applyCatalogQuote(635000, "2026-11-30T00:12:01.000Z");
+  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 635000 * 1.03));
+  // A falling rate also returns to the target at the next refresh.
+  applyCatalogQuote(634000, "2026-11-30T00:20:01.000Z");
+  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 634000 * 1.03));
   const afterPublish = await (await get(editorPath, true)).text();
   const archive = await submit(afterPublish, "grams", formWith({...fields,id,revision:2}));
   assert.match(archive.headers.get("location") ?? "",/notice=saved/);
   assert.equal((await get("/urun/" + id)).status,404);
   assert.equal((await get("/urun-fotografi/" + id)).status,404);
-  assert.equal((await products()).length,4);
+  assert.equal((await products()).length,9);
 
   const logoutForm = settings.match(/<form[^>]*>[\s\S]*?<\/form>/g)?.find(item=>item.includes("Çıkış yap"));
   assert.ok(logoutForm);

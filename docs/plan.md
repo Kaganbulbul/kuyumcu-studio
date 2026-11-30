@@ -6,7 +6,8 @@ Yerel kuyumculara, kendi ürünlerini yönetebilecekleri ve müşterileri WhatsA
 
 - İlk sürüm vitrin ve WhatsApp yönlendirmesi içerir. Pilot olumlu giderse çevrimiçi satış değerlendirilir.
 - Ürünleri kuyumcu kendi panelinden günceller.
-- Ozan Döviz HAS ALTIN /TL satış kuru değiştiğinde mevcut vitrin fiyatı kontrol edilir. Oran %2,5’in altına inerse veya %3,5’in üstüne çıkarsa fiyat otomatik olarak güncel kurla %3 hedefe çekilir.
+- Vitrin fiyatı 10 dakikada bir, eşik beklenmeden Ozan Döviz HAS ALTIN /TL satış kuruyla %3 hedefe çekilir. Böylece fiyat hedefe yalnızca eşiğin dip noktasından dönmez.
+- Kur 10 dakikadan sık okunursa aradaki okumalarda oran %2,5’in altına iner veya %3,5’in üstüne çıkarsa fiyat hemen %3 hedefe çekilir.
 - İş modeli tek seferlik site satışı ve ihtiyaç halinde bakım hizmetidir.
 - Kullanıcı açık zemin, soğuk gri ve petrol mavisi kullanan A tasarımını ana vitrin için seçti.
 
@@ -28,7 +29,7 @@ Kaynak, kullanıcının paylaştığı el yazısı not ve iki eşikli güncellem
 - Baz fiyat = gram × (ayar milyemi + ek ürün milyemi) ÷ 1.000 × güncel ham has altın kuru.
 - Hedef vitrin fiyatı = baz fiyat × 1,03.
 - Mevcut fiyatın güncel baza göre farkı = (yayındaki vitrin fiyatı ÷ güncel baz fiyat − 1) × 100. Yüzdenin paydası baz fiyattır. Bu yorum, kurun üzerine %3 eklenmesiyle aynı sonucu verir.
-- Fark %2,5’in altında veya %3,5’in üstündeyse hedef vitrin fiyatı hesaplanıp yayımlanır. %2,5 ve %3,5 dahil aralıkta yayındaki fiyat korunur.
+- Fark %2,5’in altında veya %3,5’in üstündeyse hedef vitrin fiyatı hesaplanıp yayımlanır. %2,5 ve %3,5 dahil aralıkta yayındaki fiyat bir sonraki 10 dakikalık yenilemeye kadar korunur.
 
 | Ürün örneği | Baz fiyat | %3 hedef fiyat, iki ondalıkla gösterim |
 |---|---:|---:|
@@ -37,14 +38,28 @@ Kaynak, kullanıcının paylaştığı el yazısı not ve iki eşikli güncellem
 
 22 ayar örneğinde 6.100 TL kurla belirlenen fiyat üzerinden, kur 6.200 TL’ye çıkarsa fark yaklaşık %1,34 olur ve hedef fiyat 54.357,63 TL’ye çıkar. Kur bunun yerine 6.000 TL’ye düşerse fark yaklaşık %4,72 olur ve hedef fiyat 52.604,16 TL’ye düşer. Her iki senaryo aynı başlangıç fiyatından bağımsız hesaplanır.
 
+### Demo katalog girdileri
+
+Kur kaynağının adı ve ek milyem müşteriye gösterilmez. Ayar ve gram gösterilir. Gram ve ayar referansları 1 Aralık 2026'da okundu, ürün fiyatları aktarılmadı.
+
+| Ürün | Ayar, gram | Ek milyem | Gram ve ayar referansı |
+|---|---|---:|---|
+| Bismark bileklik | 14 ayar, 3,20 g | 300 | [idefix](https://www.idefix.com/14-ayar-altin-bismark-bileklik-5-mm-p-5088837) |
+| Söz alyans çifti | 14 ayar, 4,78 g | 300 | [Altınbaş E0230](https://www.altinbas.com/urun/altin-klasik-bombeli-ikili-alyans-e0230) |
+| Işıltı set | 14 ayar, 10,20 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/telkari-14-ayar-altin-kolye-kupeli-taki-seti) |
+| Çeyrek altın | 22 ayar, 1,75 g | 0 | [idefix](https://www.idefix.com/1-yeni-tarihli-ceyrek-altin-p-6580222) |
+| 1 gram altın | 24 ayar (995), 1 g | 0 | [idefix](https://www.idefix.com/1-gr-3-adet-24-ayar-kulce-altin-p-6337841) |
+
+Düğüm (22 ayar, 9 g) ve Denge (14 ayar, 2,5 g) mevcut temsili değerlerini korur, 300 ek milyemle fiyatlanır.
+
 ### Entegrasyondan önce açık kalanlar
 
 - Kullanıcının verdiği [Ozan Döviz altın sayfası](https://www.ozandoviz.com/caltin.php), tabloyu `goldpagedataredis.php` adresine yaptığı POST isteğinden dolduruyor. Tek deneme isteğinde JSON verisinde `ALTIN` anahtarlı `HAS ALTIN /TL` satırı ve `alis`, `satis` alanları doğrulandı. `995 HAS` ayrı bir satır. Bu, sitenin kullandığı veri adresidir. Resmî API sözleşmesi ve üretimde düzenli kullanım koşulları doğrulanmadı.
-- Kontrol sıklığı açık. Kuyumcu, HAS ALTIN /TL satırındaki Satış sütununu seçti.
-- Nihai fiyat yuvarlama kuralı ve sarrafiye ile gram altın ürünlerine aynı formülün uygulanıp uygulanmayacağı.
+- Kontrol sıklığı 10 dakika. Kuyumcu, HAS ALTIN /TL satırındaki Satış sütununu seçti.
+- Nihai fiyat yuvarlama kuralı. Kullanıcının isteğiyle demoda sarrafiye ve gram altına da aynı formül uygulanır. Bu iki gruptaki ek milyem 0 değeri varsayımdır.
 - Kur alınamadığında son geçerli vitrin fiyatı korunuyor ve son başarısız okuma panelde gösteriliyor.
 
-Kur okuma ve iki eşikli hesap kodu hazır. Geliştirici `node --experimental-strip-types scripts/has-altin-kontrol.mts` ile tek kur isteği yapıp örnek fiyatı hesaplayabilir. Hesapta geçici yuvarlama en yakın kuruşa, yarım kuruşta yukarıdır. Güncelleme komutu başarılı kur gözlemlerini katalogda saklar ve eşik dışındaki demo fiyatlarını vitrinin okuduğu veritabanına yazar. İstenirse komuta kontrol aralığı verilebilir. Üretim kontrol sıklığı ve çalıştırma ortamı açık.
+Kur okuma ve iki eşikli hesap kodu hazır. Geliştirici `node --experimental-strip-types scripts/has-altin-kontrol.mts` ile tek kur isteği yapıp örnek fiyatı hesaplayabilir. Hesapta geçici yuvarlama en yakın kuruşa, yarım kuruşta yukarıdır. Güncelleme komutu başarılı kur gözlemlerini katalogda saklar, 10 dakikada bir fiyatları hedefe döndürür ve vitrinin okuduğu veritabanına yazar. Üretim çalıştırma ortamı açık.
 
 ## Mimari ve teslim önerisi
 

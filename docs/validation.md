@@ -40,3 +40,24 @@
 - Aynı testte ürünün kayıtlı demo fiyatı, mağaza adresi ve WhatsApp bağlantısındaki mağaza numarası ile ürün adresi doğrulandı. Mesaj gönderilmedi.
 - 3100 adresinde ana sayfa, sekiz optimize görsel, ürün detayı, panel ve iki tasarım önizlemesi yanıt verdi. Bilinmeyen ürün 404 döndü.
 - Açık zemin üzerinde petrol mavisi, soğuk gri ve metin rengi için hesaplanan kontrast oranları sırasıyla 9,76:1, 10,34:1 ve 7,17:1. Tarayıcı aracı erişilemediği için görsel ve dar ekran kontrolü yapılmadı.
+
+## Ayar ve gram, kaynak gizliliği ve dokuz kategori — 1 Aralık 2026
+
+- ESLint, TypeScript, üretim derlemesi ve `npm run test:panel` başarılı. Test, sayfalarda ve API'de kur kaynağı adının, API'de ek milyemin bulunmadığını doğrular.
+- Başsız Chrome'da ana sayfa, alyans detayı ve Pages demosu 1440×900, 1024×768, 768×1024, 390×844, 320×640 ve 844×390 boyutlarında açıldı. Yatay taşma, kırık görsel ve kur kaynağı adı yok. Dokuz kartta ayar, gram ve fiyat var. Kategori filtreleri birer ürün gösterdi.
+- Fiziksel telefon ve Safari denenmedi.
+
+## Açılış hızı — 1 Aralık 2026
+
+Başsız Chrome, beş ölçümün ortancası. Mobil: 1,6 Mbps, 150 ms gecikme, 4 kat yavaş işlemci. Pages sürümleri aynı yerel sunucuda karşılaştırıldı. Mobil değerler:
+
+| Ölçüm | Önce | Sonra |
+|---|---:|---:|
+| Pages, ilk görüntü | 436 ms | 240 ms |
+| Pages, ana görsel (LCP) | 1552 ms | 556 ms |
+| Pages, indirilen veri | 234 KB | 65 KB |
+| Uygulama, ilk görüntü | 464 ms | 256 ms |
+| Uygulama, tıklamadan ürün başlığına | 198 ms | 23 ms |
+| Uygulama, tıklamadan ürün fotoğrafına | 432 ms | 269 ms |
+
+Uygulama `inlineCss` ve `staleTimes` deneysel Next.js ayarlarını kullanır. Önceden yüklenen ürün sayfası en fazla 30 saniye önceki fiyatı gösterebilir. Gerçek sunucu ve telefon ölçümü yapılmadı.

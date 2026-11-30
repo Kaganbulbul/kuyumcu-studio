@@ -6,9 +6,16 @@ import { products } from "./catalog.ts";
 import { evaluatePrice } from "./pricing.ts";
 import { demoPricing } from "./demo-pricing.ts";
 
+// Prices return to the target this often, without waiting for the threshold band.
+const refreshIntervalMs = 10 * 60 * 1000;
+// Scheduled checks may start slightly early.
+const refreshToleranceMs = 30 * 1000;
+
 export type CatalogProduct = (typeof products)[number] & {
   priceKurus: number | null;
   hasPhoto: boolean;
+  weightMilligrams: number | null;
+  purityMillesimal: number | null;
 };
 
 type PriceRow = {
@@ -119,13 +126,62 @@ function withCatalog<T>(operation: (db: DatabaseSync) => T): T {
         `);
       });
     }
+    if (schemaVersion() === 3) {
+      transaction(db, () => {
+        if (schemaVersion() !== 3) return;
+        addDemoCatalog(db);
+        db.exec("PRAGMA user_version = 4");
+      });
+    }
+    if (schemaVersion() === 4) {
+      transaction(db, () => {
+        if (schemaVersion() !== 4) return;
+        db.exec(`
+          ALTER TABLE quote_state ADD COLUMN refreshed_at TEXT;
+          PRAGMA user_version = 5;
+        `);
+      });
+    }
     return operation(db);
   } finally {
     db.close();
   }
 }
 
-const publicProductFields = "id, name, category, material, description, price_kurus AS priceKurus, photo IS NOT NULL AS hasPhoto";
+// Brings catalogs created before every category had a demo product up to date.
+// Products edited in the panel (revision > 0) are left alone.
+function addDemoCatalog(db: DatabaseSync) {
+  const quote = db.prepare("SELECT rate_kurus, observed_at FROM quote_state WHERE id = 1").get() as
+    { rate_kurus: number; observed_at: string } | undefined;
+  const insert = db.prepare(`
+    INSERT INTO products (id, name, category, material, description)
+    VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
+  `);
+  const describe = db.prepare("UPDATE products SET description = ? WHERE id = ? AND revision = 0");
+  const price = db.prepare(`
+    UPDATE products SET weight_mg = ?, purity_millesimal = ?, additional_millesimal = ?, price_kurus = ?
+    WHERE id = ? AND revision = 0 AND weight_mg IS NULL AND purity_millesimal IS NULL
+      AND additional_millesimal IS NULL
+  `);
+  const record = db.prepare(`
+    INSERT INTO price_history (product_id, previous_price_kurus, price_kurus, rate_kurus, observed_at, reason)
+    VALUES (?, NULL, ?, ?, ?, 'initialize')
+  `);
+  for (const product of products) {
+    insert.run(product.id, product.name, product.category, product.material, product.description);
+    describe.run(product.description, product.id);
+    const pricing = demoPricing[product.id];
+    if (!pricing) continue;
+    const priceKurus = quote ? evaluatePrice({ ...pricing, quoteKurusPerGram: quote.rate_kurus }).priceKurus : null;
+    const { changes } = price.run(
+      pricing.weightMilligrams, pricing.purityMillesimal, pricing.additionalMillesimal, priceKurus, product.id,
+    );
+    if (changes && quote && priceKurus !== null) record.run(product.id, priceKurus, quote.rate_kurus, quote.observed_at);
+  }
+}
+
+const publicProductFields = `id, name, category, material, description, price_kurus AS priceKurus,
+  photo IS NOT NULL AS hasPhoto, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal`;
 
 export function listCatalogProducts() {
   return withCatalog((db) => {
@@ -150,8 +206,8 @@ export function applyCatalogQuote(quoteKurusPerGram: number, observedAt: string)
   }
 
   return withCatalog((db) => transaction(db, () => {
-    const last = db.prepare("SELECT rate_kurus, observed_at FROM quote_state WHERE id = 1").get() as
-      { rate_kurus: number; observed_at: string } | undefined;
+    const last = db.prepare("SELECT rate_kurus, observed_at, refreshed_at FROM quote_state WHERE id = 1").get() as
+      { rate_kurus: number; observed_at: string; refreshed_at: string | null } | undefined;
     if (last && observedAt <= last.observed_at) return { status: "older-quote", updated: 0 };
     writeQuoteCheck(db, observedAt, true);
 
@@ -160,7 +216,10 @@ export function applyCatalogQuote(quoteKurusPerGram: number, observedAt: string)
       ON CONFLICT(id) DO UPDATE SET rate_kurus = excluded.rate_kurus, observed_at = excluded.observed_at
     `).run(quoteKurusPerGram, observedAt);
 
-    if (last?.rate_kurus === quoteKurusPerGram) return { status: "same-rate", updated: 0 };
+    const recenter = !last?.refreshed_at ||
+      Date.parse(observedAt) - Date.parse(last.refreshed_at) >= refreshIntervalMs - refreshToleranceMs;
+    if (recenter) db.prepare("UPDATE quote_state SET refreshed_at = ? WHERE id = 1").run(observedAt);
+    else if (last.rate_kurus === quoteKurusPerGram) return { status: "same-rate", updated: 0 };
 
     const rows = db.prepare(`
       SELECT id, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal,
@@ -181,6 +240,7 @@ export function applyCatalogQuote(quoteKurusPerGram: number, observedAt: string)
         purityMillesimal: row.purityMillesimal,
         additionalMillesimal: row.additionalMillesimal,
         publishedPriceKurus: row.priceKurus ?? undefined,
+        recenter,
         quoteKurusPerGram,
       });
       if (result.priceKurus === row.priceKurus) continue;
@@ -195,14 +255,11 @@ export function applyCatalogQuote(quoteKurusPerGram: number, observedAt: string)
 
 
 const adminProductFields = `${publicProductFields}, published, revision,
-  weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal,
   additional_millesimal AS additionalMillesimal`;
 
 export type AdminProduct = CatalogProduct & {
   published: number;
   revision: number;
-  weightMilligrams: number | null;
-  purityMillesimal: number | null;
   additionalMillesimal: number | null;
 };
 

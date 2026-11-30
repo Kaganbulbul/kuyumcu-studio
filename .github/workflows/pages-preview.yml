@@ -10,12 +10,16 @@ on:
       - "scripts/pages-preview-filters.js"
       - "scripts/pages-preview.css"
       - "src/components/storefront.module.css"
+      - "src/lib/catalog.ts"
+      - "src/lib/categories.ts"
       - "src/lib/demo-pricing.ts"
       - "src/lib/format-price.ts"
+      - "src/lib/format-specs.ts"
       - "src/lib/ozan-doviz.ts"
       - "src/lib/pricing.ts"
       - "public/tasarim/petrol.webp"
       - "public/tasarim/demo-urun/**"
+      - "public/tasarim/boyut/**"
 
 permissions:
   contents: read

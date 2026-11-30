@@ -84,13 +84,7 @@
   }
 
   .pagesDemo .filters {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
-  }
-
-  .pagesDemo .filters button {
-    padding-inline: 5px;
   }
 
   .pagesDemo .productContent {
@@ -103,16 +97,18 @@
 }
 
 @media (max-width: 360px) {
+  .pagesDemo .footer {
+    gap: 8px;
+    flex-wrap: nowrap;
+    font-size: .72rem;
+  }
+
   .pagesDemo .mainNav {
     gap: 0 10px;
   }
 
   .pagesDemo .mainNav a {
     font-size: .8rem;
-  }
-
-  .pagesDemo .filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -143,17 +139,17 @@
   }
 }
 
-.pagesDemo .pagesPriceNote {
-  margin-bottom: 16px;
-  max-width: 66ch;
-  font-size: .875rem;
-  color: var(--muted);
+.pagesDemo .pagesHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.pagesDemo .productContent .pagesProductSpecs {
-  margin-top: 6px;
+.pagesDemo .pagesTime {
   color: var(--muted);
-  font-size: .875rem;
+  font-size: .75rem;
+  letter-spacing: .06em;
   font-variant-numeric: tabular-nums;
 }
 
