@@ -8,10 +8,10 @@ import { evaluatePrice } from "../src/lib/pricing.ts";
 const output = new URL("../out/pages-preview/", import.meta.url);
 const source = new URL("../public/tasarim/", import.meta.url);
 const productList = [
-  { id: "ince-halka", name: "İnce Halka", category: "Yüzük" },
-  { id: "isik", name: "Işık", category: "Kolye" },
-  { id: "dugum", name: "Düğüm", category: "Bilezik" },
-  { id: "denge", name: "Denge", category: "Küpe" },
+  { id: "ince-halka", name: "İnce Halka", category: "Yüzük", karat: 22 },
+  { id: "isik", name: "Işık", category: "Kolye", karat: 14 },
+  { id: "dugum", name: "Düğüm", category: "Bilezik", karat: 22, demoWeightMilligrams: 9_000 },
+  { id: "denge", name: "Denge", category: "Küpe", karat: 14, demoWeightMilligrams: 2_500 },
 ];
 const sampleQuoteKurus = 610_000;
 const snapshotTime = new Intl.DateTimeFormat("tr-TR", {
@@ -22,17 +22,19 @@ if (process.argv.includes("--live-quote")) {
   try {
     quote = await fetchHasAltinSalesQuote();
   } catch {
-    console.warn("Ozan Döviz satış kuru okunamadı. Görsel demo örnek kurla derlendi.");
+    console.warn("Satış kuru okunamadı. Görsel demo örnek fiyatlarla derlendi.");
   }
 }
 
 const rate = quote?.quoteKurusPerGram ?? sampleQuoteKurus;
 const priceNote = quote
-  ? `<a href="https://www.ozandoviz.com/caltin.php">Ozan Döviz</a> has altın satış kuru: <strong>${formatPrice(rate)}/g</strong>. Yayın için <time datetime="${quote.fetchedAt}">${snapshotTime.format(new Date(quote.fetchedAt))}</time> tarihinde alındı (Türkiye saati).`
-  : `Demo hesabında <strong>${formatPrice(rate)}/g</strong> örnek kur kullanıldı.`;
+  ? `Demo fiyatları <time datetime="${quote.fetchedAt}">${snapshotTime.format(new Date(quote.fetchedAt))}</time> itibarıyla güncellendi.`
+  : "Örnek demo fiyatları gösteriliyor.";
+const gramFormat = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 3 });
 
-const cards = productList.map(({ id, name, category }) => {
+const cards = productList.map(({ id, name, category, karat, demoWeightMilligrams }) => {
   const pricing = demoPricing[id];
+  const grams = gramFormat.format((pricing?.weightMilligrams ?? demoWeightMilligrams) / 1000);
   const price = pricing
     ? formatPrice(evaluatePrice({ ...pricing, quoteKurusPerGram: rate }).priceKurus)
     : null;
@@ -44,6 +46,7 @@ const cards = productList.map(({ id, name, category }) => {
     </div>
     <div class="productContent">
       <p>${category}</p><h3>${name}</h3>
+      <p class="pagesProductSpecs">${karat} ayar · ${grams} g</p>
       ${price ? `<p class="productPrice">Demo fiyatı: <strong>${price}</strong></p>` : '<p class="productPrice">Fiyat sorunuz.</p>'}
       <a class="pagesWhatsApp" href="https://wa.me/?text=${message}" aria-label="${name} için WhatsApp’ı aç">WhatsApp’a geç</a>
     </div>
@@ -106,13 +109,13 @@ const html = `<!doctype html>
         <div class="collectionTop"><h2 id="collection-title">Koleksiyon</h2>
           <div class="filters" aria-label="Ürün kategorileri" role="group" id="filtreler" hidden>${filters}</div>
         </div>
-        <p class="pagesPriceNote">${priceNote} Fiyatlar örnek katalog için hesaplanır.</p>
+        <p class="pagesPriceNote">${priceNote}</p>
         <p class="srOnly" id="filtre-sonucu" role="status"></p>
         <div class="products">${cards}</div>
       </div>
     </section>
     <section class="contact" id="demo" aria-labelledby="about-title">
-      <div><h2 id="about-title">Kuyumcu vitrini demosu</h2><p>Ürünler ve fiyatlar demodur. WhatsApp düğmesi ürün adıyla hazır mesaj açar. Bu önizlemede alıcıyı sen seçersin.</p></div>
+      <div><h2 id="about-title">Kuyumcu vitrini demosu</h2><p>Ürünler, ayar ve gram bilgileri ve fiyatlar temsilidir. WhatsApp düğmesi ürün adıyla hazır mesaj açar. Bu önizlemede alıcıyı sen seçersin.</p></div>
     </section>
   </main>
   <footer class="footer"><a href="./">Lâl Kuyumculuk</a><span>Kuyumcu Studio · Vitrin önizlemesi</span></footer>

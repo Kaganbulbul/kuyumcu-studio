@@ -56,6 +56,6 @@ Tek uygulama seçimi [Next.js kurulum dokümanını](https://nextjs.org/docs/app
 node --experimental-strip-types scripts/build-pages-preview.mjs
 ```
 
-Çıktı `out/pages-preview/` klasörüne yazılır. Bu demo örnek ürünleri, kategori filtresini ve ürün adını içeren WhatsApp bağlantılarını gösterir. GitHub Action, yayın sırasında Ozan Döviz has altın satış kurunu okuyup iki temsili ürünün fiyatını hesaplar. Kaynak okunamazsa açıkça etiketlenen örnek kur kullanılır. Sayfa fiyatları yeni yayına kadar sabit gösterir. WhatsApp açılınca alıcıyı ziyaretçi seçer.
+Çıktı `out/pages-preview/` klasörüne yazılır. Bu demo örnek ürünleri, kategori filtresini ve ürün adını içeren WhatsApp bağlantılarını gösterir. GitHub Action, yayın sırasında yapılandırılan kur kaynağından iki temsili ürünün fiyatını hesaplar. Kaynak okunamazsa örnek fiyatlar gösterilir. Vitrin ürünlerin temsili ayar ve gram bilgisini gösterir. Kaynak adı ve ham kur, yayımlanan pakete dahil edilmez. Sayfa fiyatları yeni yayına kadar sabit gösterir. WhatsApp açılınca alıcıyı ziyaretçi seçer.
 
 İlk kurulumda depoda **Settings → Pages → Source → GitHub Actions** seç. Görsel demo dosyaları `main` dalına gönderildiğinde yayın otomatik güncellenir. **Actions → Görsel demo yayını → Run workflow** ile manuel yayın da başlatılabilir. Yayın adresi tamamlanan işin sayfasında görünür.

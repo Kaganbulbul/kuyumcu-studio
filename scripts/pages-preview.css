@@ -150,9 +150,11 @@
   color: var(--muted);
 }
 
-.pagesDemo .pagesPriceNote a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.pagesDemo .productContent .pagesProductSpecs {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .pagesDemo .productContent {
