@@ -1,0 +1,144 @@
+.pagesDemo .headerInner {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.pagesDemo .mainNav {
+  justify-content: flex-end;
+  gap: 8px clamp(12px, 3vw, 28px);
+}
+
+.pagesDemo .product {
+  display: flex;
+  flex-direction: column;
+}
+
+.pagesDemo .productImage {
+  height: auto;
+  aspect-ratio: 1;
+  flex: none;
+}
+
+.pagesDemo .productImage img {
+  padding: 0;
+  object-fit: cover;
+  mix-blend-mode: normal;
+  transform: none;
+}
+
+.pagesDemo .productContent {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1119px) {
+  .pagesDemo .products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .pagesDemo .headerInner {
+    min-height: 64px;
+    padding-block: 6px;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+  }
+
+  .pagesDemo .wordmark {
+    display: grid;
+    place-content: center start;
+    min-height: 44px;
+    font-size: 1.85rem;
+  }
+
+  .pagesDemo .mainNav {
+    grid-area: 1 / 2;
+  }
+
+  .pagesDemo .hero {
+    min-height: 0;
+  }
+
+  .pagesDemo .heroVisual {
+    aspect-ratio: 3 / 2;
+  }
+
+  .pagesDemo .heroContent {
+    padding-block: 26px 24px;
+  }
+
+  .pagesDemo .hero h1 {
+    font-size: clamp(2.65rem, 11vw, 3.85rem);
+    line-height: .94;
+  }
+
+  .pagesDemo .kicker {
+    margin-bottom: 16px;
+  }
+
+  .pagesDemo .collectionTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .pagesDemo .filters {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pagesDemo .filters button {
+    padding-inline: 5px;
+  }
+
+  .pagesDemo .productContent {
+    padding: 12px;
+  }
+
+  .pagesDemo .contact {
+    padding-block: 30px;
+  }
+}
+
+@media (max-width: 360px) {
+  .pagesDemo .mainNav {
+    gap: 0 10px;
+  }
+
+  .pagesDemo .mainNav a {
+    font-size: .8rem;
+  }
+
+  .pagesDemo .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1119px) and (max-height: 500px) and (orientation: landscape) {
+  .pagesDemo .headerInner {
+    min-height: 64px;
+  }
+
+  .pagesDemo .hero {
+    min-height: 300px;
+  }
+
+  .pagesDemo .heroContent {
+    padding-block: 17px;
+  }
+
+  .pagesDemo .hero h1 {
+    font-size: clamp(2.75rem, 5vw, 3.25rem);
+  }
+
+  .pagesDemo .kicker,
+  .pagesDemo .heroDescription {
+    margin-block-end: 12px;
+  }
+
+  .pagesDemo .heroDescription {
+    margin-block-start: 12px;
+  }
+}

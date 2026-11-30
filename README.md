@@ -58,4 +58,4 @@ node scripts/build-pages-preview.mjs
 
 Çıktı `out/pages-preview/` klasörüne yazılır. Bu görsel demo örnek ürünler ve kategori filtresi içerir. Yayın paketi paneli, gerçek ürün verisini, fiyat kaynağını veya üçüncü taraf ürün görsellerini içermez.
 
-Yayımlamak için bu değişiklikleri GitHub'da `main` dalına gönder. Depoda **Settings → Pages → Source → GitHub Actions** seç. **Actions → Görsel demo yayını → Run workflow** ile manuel yayını başlat. Yayın adresi tamamlanan işin sayfasında görünür.
+İlk kurulumda depoda **Settings → Pages → Source → GitHub Actions** seç. Görsel demo dosyaları `main` dalına gönderildiğinde yayın otomatik güncellenir. **Actions → Görsel demo yayını → Run workflow** ile manuel yayın da başlatılabilir. Yayın adresi tamamlanan işin sayfasında görünür.

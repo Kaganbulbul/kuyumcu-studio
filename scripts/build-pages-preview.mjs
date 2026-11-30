@@ -10,7 +10,7 @@ const productList = [
 ];
 const cards = productList.map(({ id, name, category }) => `
   <article class="product" data-category="${category}">
-    <div class="productImage photoFrame">
+    <div class="productImage">
       <img src="./assets/${id}.webp" alt="${name}, temsili ürün görseli" width="580" height="580" loading="lazy">
     </div>
     <div class="productContent"><p>${category}</p><h3>${name}</h3></div>
@@ -30,7 +30,7 @@ const html = `<!doctype html>
   <script src="./filters.js" defer></script>
 </head>
 <body>
-<div class="preview storefront">
+<div class="preview storefront pagesDemo">
   <a class="skip" href="#icerik">İçeriğe geç</a>
   <div class="demoBar">Kuyumcu Studio · Görsel demo</div>
   <header class="header">
@@ -77,10 +77,11 @@ a { color: inherit; text-decoration: none; }
 .heroVisual img, .productImage img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .filters button:focus-visible { outline-color: #0a4962; }
 `;
+const pagesCss = await readFile(new URL("./pages-preview.css", import.meta.url), "utf8");
 await mkdir(new URL("./assets/", output), { recursive: true });
 await Promise.all([
   writeFile(new URL("./index.html", output), html),
-  writeFile(new URL("./styles.css", output), reset + css),
+  writeFile(new URL("./styles.css", output), reset + css + "\n" + pagesCss),
   copyFile(new URL("./pages-preview-filters.js", import.meta.url), new URL("./filters.js", output)),
   copyFile(new URL("petrol.webp", source), new URL("./assets/petrol.webp", output)),
   ...productList.map(({ id }) => copyFile(new URL(`demo-urun/${id}.webp`, source), new URL(`./assets/${id}.webp`, output))),

@@ -2,6 +2,16 @@ name: Görsel demo yayını
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pages-preview.yml"
+      - "scripts/build-pages-preview.mjs"
+      - "scripts/pages-preview-filters.js"
+      - "scripts/pages-preview.css"
+      - "src/components/storefront.module.css"
+      - "public/tasarim/petrol.webp"
+      - "public/tasarim/demo-urun/**"
 
 permissions:
   contents: read
