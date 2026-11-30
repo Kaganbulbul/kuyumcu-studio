@@ -48,3 +48,14 @@ node --experimental-strip-types scripts/refresh-prices.mts
 Bu komut Ozan Döviz Has Altın Satış verisini bir kez okur ve demo fiyatlarını günceller. Komuta saniye cinsinden bir aralık verirsen açık kaldığı sürece kontrolleri tekrarlar. Web sunucusu ve güncelleme komutu aynı dizinden çalıştığında `.data/catalog.sqlite` dosyasını paylaşır. Başka bir dosya kullanmak için iki süreçte de aynı mutlak `KUYUMCU_DB_PATH` değerini ver. Kur alınamadığında kaydedilmiş fiyat korunur. İki demo ürünü hesaplanabilir, kalan iki ürün için fiyat görünmez.
  Başka projeden dosya, hesap veya secret taşınmadı. Çizimler ve marka örnektir; gerçek satış/fiyat/iletişim içermez.
 Tek uygulama seçimi [Next.js kurulum dokümanını](https://nextjs.org/docs/app/getting-started/installation) temel alır. Next.js + TypeScript tanıdık kalırken ayrı servis işletme ihtiyacını erteler.
+
+
+## GitHub Pages görsel demosu
+
+```sh
+node scripts/build-pages-preview.mjs
+```
+
+Çıktı `out/pages-preview/` klasörüne yazılır. Bu görsel demo örnek ürünler ve kategori filtresi içerir. Yayın paketi paneli, gerçek ürün verisini, fiyat kaynağını veya üçüncü taraf ürün görsellerini içermez.
+
+Yayımlamak için bu değişiklikleri GitHub'da `main` dalına gönder. Depoda **Settings → Pages → Source → GitHub Actions** seç. **Actions → Görsel demo yayını → Run workflow** ile manuel yayını başlat. Yayın adresi tamamlanan işin sayfasında görünür.
