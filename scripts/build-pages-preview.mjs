@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { demoPricing } from "../src/lib/demo-pricing.ts";
 import { formatPrice } from "../src/lib/format-price.ts";
@@ -51,6 +52,24 @@ const cards = productList.map(({ id, name, category }) => {
 const filters = ["Tümü", ...productList.map(({ category }) => category)]
   .map((item) => `<button type="button" data-filter="${item}" aria-pressed="${item === "Tümü"}">${item}</button>`).join("");
 
+const css = await readFile(new URL("../src/components/storefront.module.css", import.meta.url), "utf8");
+const reset = `
+* { box-sizing: border-box; }
+body, h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
+.heroVisual img, .productImage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.filters button:focus-visible { outline-color: #0a4962; }
+`;
+const pagesCss = await readFile(new URL("./pages-preview.css", import.meta.url), "utf8");
+const styles = reset + css + "\n" + pagesCss;
+const filtersScript = await readFile(new URL("./pages-preview-filters.js", import.meta.url), "utf8");
+
+function versionedAsset(name, content) {
+  const version = createHash("sha256").update(content).digest("hex").slice(0, 12);
+  return `./${name}?v=${version}`;
+}
+
 const html = `<!doctype html>
 <html lang="tr">
 <head>
@@ -59,8 +78,8 @@ const html = `<!doctype html>
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="Kuyumcu Studio için petrol mavisi vitrin tasarımı ve örnek ürünler.">
   <title>Lâl Kuyumculuk · Görsel demo</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./filters.js" defer></script>
+  <link rel="stylesheet" href="${versionedAsset("styles.css", styles)}">
+  <script src="${versionedAsset("filters.js", filtersScript)}" defer></script>
 </head>
 <body>
 <div class="preview storefront pagesDemo">
@@ -102,21 +121,11 @@ const html = `<!doctype html>
 </html>
 `;
 
-const css = await readFile(new URL("../src/components/storefront.module.css", import.meta.url), "utf8");
-const reset = `
-* { box-sizing: border-box; }
-body, h1, h2, h3, p { margin: 0; }
-a { color: inherit; text-decoration: none; }
-[hidden] { display: none !important; }
-.heroVisual img, .productImage img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.filters button:focus-visible { outline-color: #0a4962; }
-`;
-const pagesCss = await readFile(new URL("./pages-preview.css", import.meta.url), "utf8");
 await mkdir(new URL("./assets/", output), { recursive: true });
 await Promise.all([
   writeFile(new URL("./index.html", output), html),
-  writeFile(new URL("./styles.css", output), reset + css + "\n" + pagesCss),
-  copyFile(new URL("./pages-preview-filters.js", import.meta.url), new URL("./filters.js", output)),
+  writeFile(new URL("./styles.css", output), styles),
+  writeFile(new URL("./filters.js", output), filtersScript),
   copyFile(new URL("petrol.webp", source), new URL("./assets/petrol.webp", output)),
   ...productList.map(({ id }) => copyFile(new URL(`demo-urun/${id}.webp`, source), new URL(`./assets/${id}.webp`, output))),
 ]);
