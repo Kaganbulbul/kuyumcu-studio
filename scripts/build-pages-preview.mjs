@@ -1,4 +1,8 @@
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { demoPricing } from "../src/lib/demo-pricing.ts";
+import { formatPrice } from "../src/lib/format-price.ts";
+import { fetchHasAltinSalesQuote } from "../src/lib/ozan-doviz.ts";
+import { evaluatePrice } from "../src/lib/pricing.ts";
 
 const output = new URL("../out/pages-preview/", import.meta.url);
 const source = new URL("../public/tasarim/", import.meta.url);
@@ -8,13 +12,42 @@ const productList = [
   { id: "dugum", name: "Düğüm", category: "Bilezik" },
   { id: "denge", name: "Denge", category: "Küpe" },
 ];
-const cards = productList.map(({ id, name, category }) => `
+const sampleQuoteKurus = 610_000;
+const snapshotTime = new Intl.DateTimeFormat("tr-TR", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul",
+});
+let quote = null;
+if (process.argv.includes("--live-quote")) {
+  try {
+    quote = await fetchHasAltinSalesQuote();
+  } catch {
+    console.warn("Ozan Döviz satış kuru okunamadı. Görsel demo örnek kurla derlendi.");
+  }
+}
+
+const rate = quote?.quoteKurusPerGram ?? sampleQuoteKurus;
+const priceNote = quote
+  ? `<a href="https://www.ozandoviz.com/caltin.php">Ozan Döviz</a> has altın satış kuru: <strong>${formatPrice(rate)}/g</strong>. Yayın için <time datetime="${quote.fetchedAt}">${snapshotTime.format(new Date(quote.fetchedAt))}</time> tarihinde alındı (Türkiye saati).`
+  : `Demo hesabında <strong>${formatPrice(rate)}/g</strong> örnek kur kullanıldı.`;
+
+const cards = productList.map(({ id, name, category }) => {
+  const pricing = demoPricing[id];
+  const price = pricing
+    ? formatPrice(evaluatePrice({ ...pricing, quoteKurusPerGram: rate }).priceKurus)
+    : null;
+  const message = encodeURIComponent(`Merhaba, ${name} için fiyat ve stok bilgisi alabilir miyim? (Kuyumcu Studio demo mesajı)`);
+  return `
   <article class="product" data-category="${category}">
     <div class="productImage">
       <img src="./assets/${id}.webp" alt="${name}, temsili ürün görseli" width="580" height="580" loading="lazy">
     </div>
-    <div class="productContent"><p>${category}</p><h3>${name}</h3></div>
-  </article>`).join("");
+    <div class="productContent">
+      <p>${category}</p><h3>${name}</h3>
+      ${price ? `<p class="productPrice">Demo fiyatı: <strong>${price}</strong></p>` : '<p class="productPrice">Fiyat sorunuz.</p>'}
+      <a class="pagesWhatsApp" href="https://wa.me/?text=${message}" aria-label="${name} için WhatsApp’ı aç">WhatsApp’a geç</a>
+    </div>
+  </article>`;
+}).join("");
 const filters = ["Tümü", ...productList.map(({ category }) => category)]
   .map((item) => `<button type="button" data-filter="${item}" aria-pressed="${item === "Tümü"}">${item}</button>`).join("");
 
@@ -54,12 +87,13 @@ const html = `<!doctype html>
         <div class="collectionTop"><h2 id="collection-title">Koleksiyon</h2>
           <div class="filters" aria-label="Ürün kategorileri" role="group" id="filtreler" hidden>${filters}</div>
         </div>
+        <p class="pagesPriceNote">${priceNote} Fiyatlar örnek katalog için hesaplanır.</p>
         <p class="srOnly" id="filtre-sonucu" role="status"></p>
         <div class="products">${cards}</div>
       </div>
     </section>
     <section class="contact" id="demo" aria-labelledby="about-title">
-      <div><h2 id="about-title">Kuyumcu vitrini demosu</h2><p>Bu sayfa tasarımı ve kategori filtresini gösterir. Ürünler temsilidir.</p></div>
+      <div><h2 id="about-title">Kuyumcu vitrini demosu</h2><p>Ürünler ve fiyatlar demodur. WhatsApp düğmesi ürün adıyla hazır mesaj açar. Bu önizlemede alıcıyı sen seçersin.</p></div>
     </section>
   </main>
   <footer class="footer"><a href="./">Lâl Kuyumculuk</a><span>Kuyumcu Studio · Vitrin önizlemesi</span></footer>

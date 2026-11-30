@@ -142,3 +142,41 @@
     margin-block-start: 12px;
   }
 }
+
+.pagesDemo .pagesPriceNote {
+  margin-bottom: 16px;
+  max-width: 66ch;
+  font-size: .875rem;
+  color: var(--muted);
+}
+
+.pagesDemo .pagesPriceNote a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pagesDemo .productContent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.pagesDemo .productPrice {
+  margin-block: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagesDemo .pagesWhatsApp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: .8rem;
+  text-align: center;
+}

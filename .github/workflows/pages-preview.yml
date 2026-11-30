@@ -10,6 +10,10 @@ on:
       - "scripts/pages-preview-filters.js"
       - "scripts/pages-preview.css"
       - "src/components/storefront.module.css"
+      - "src/lib/demo-pricing.ts"
+      - "src/lib/format-price.ts"
+      - "src/lib/ozan-doviz.ts"
+      - "src/lib/pricing.ts"
       - "public/tasarim/petrol.webp"
       - "public/tasarim/demo-urun/**"
 
@@ -28,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "22"
-      - run: node scripts/build-pages-preview.mjs
+      - run: node --experimental-strip-types scripts/build-pages-preview.mjs --live-quote
       - uses: actions/upload-pages-artifact@v4
         with:
           path: out/pages-preview

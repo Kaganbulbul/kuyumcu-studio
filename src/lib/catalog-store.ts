@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { products } from "./catalog.ts";
 import { evaluatePrice } from "./pricing.ts";
+import { demoPricing } from "./demo-pricing.ts";
 
 export type CatalogProduct = (typeof products)[number] & {
   priceKurus: number | null;
@@ -75,9 +76,11 @@ function withCatalog<T>(operation: (db: DatabaseSync) => T): T {
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `);
         for (const product of products) {
-          const pricing = product.id === "ince-halka" ? [7000, 916, 300] :
-            product.id === "isik" ? [5000, 585, 300] : [null, null, null];
-          insert.run(product.id, product.name, product.category, product.material, product.description, ...pricing);
+          const pricing = demoPricing[product.id];
+          insert.run(
+            product.id, product.name, product.category, product.material, product.description,
+            pricing?.weightMilligrams ?? null, pricing?.purityMillesimal ?? null, pricing?.additionalMillesimal ?? null,
+          );
         }
       });
     }
