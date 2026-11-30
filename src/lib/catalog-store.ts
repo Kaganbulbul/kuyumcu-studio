@@ -142,6 +142,22 @@ function withCatalog<T>(operation: (db: DatabaseSync) => T): T {
         `);
       });
     }
+    if (schemaVersion() === 5) {
+      transaction(db, () => {
+        if (schemaVersion() !== 5) return;
+        db.exec(`
+          UPDATE products SET category = 'Yüzük' WHERE category = 'Alyans';
+          UPDATE products SET category = 'Setler' WHERE category = 'Set';
+          UPDATE products SET category = 'Sarrafiye grubu' WHERE category = 'Sarrafiye';
+          ALTER TABLE shop_settings ADD COLUMN phone TEXT NOT NULL DEFAULT '';
+          ALTER TABLE shop_settings ADD COLUMN email TEXT NOT NULL DEFAULT '';
+          ALTER TABLE shop_settings ADD COLUMN legal_name TEXT NOT NULL DEFAULT '';
+          ALTER TABLE shop_settings ADD COLUMN history TEXT NOT NULL DEFAULT '';
+        `);
+        addDemoCatalog(db);
+        db.exec("PRAGMA user_version = 6");
+      });
+    }
     return operation(db);
   } finally {
     db.close();
@@ -271,20 +287,38 @@ export function getAdminProduct(id: string) {
   return withCatalog((db) => db.prepare(`SELECT ${adminProductFields} FROM products WHERE id = ?`).get(id) as AdminProduct | undefined);
 }
 
-type ShopSettings = { whatsapp: string; address: string; website: string };
+export type ShopSettings = {
+  whatsapp: string;
+  address: string;
+  website: string;
+  phone: string;
+  email: string;
+  legalName: string;
+  history: string;
+};
 
-export function getShopSettings() {
-  return withCatalog((db) =>
-    db.prepare("SELECT whatsapp, address, website FROM shop_settings WHERE id = 1").get() as ShopSettings | undefined
-    ?? { whatsapp: "", address: "", website: "" },
-  );
+export function getShopSettings(): ShopSettings {
+  return withCatalog((db) => {
+    const row = db.prepare(`
+      SELECT whatsapp, address, website, phone, email, legal_name AS legalName, history
+      FROM shop_settings WHERE id = 1
+    `).get() as ShopSettings | undefined;
+    // SQLite rows have a null prototype. Client components need plain objects.
+    return row ? { ...row } : { whatsapp: "", address: "", website: "", phone: "", email: "", legalName: "", history: "" };
+  });
 }
 
 export function saveShopSettings(settings: ShopSettings) {
   withCatalog((db) => db.prepare(`
-    INSERT INTO shop_settings (id, whatsapp, address, website) VALUES (1, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET whatsapp = excluded.whatsapp, address = excluded.address, website = excluded.website
-  `).run(settings.whatsapp, settings.address, settings.website));
+    INSERT INTO shop_settings (id, whatsapp, address, website, phone, email, legal_name, history)
+    VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET whatsapp = excluded.whatsapp, address = excluded.address,
+      website = excluded.website, phone = excluded.phone, email = excluded.email,
+      legal_name = excluded.legal_name, history = excluded.history
+  `).run(
+    settings.whatsapp, settings.address, settings.website, settings.phone,
+    settings.email, settings.legalName, settings.history,
+  ));
 }
 
 type Photo = { bytes: Uint8Array; type: "image/jpeg" | "image/png" | "image/webp" };

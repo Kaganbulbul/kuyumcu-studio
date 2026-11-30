@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CatalogProduct } from "@/lib/catalog-store";
 import { catalogHref, matchesCatalogQuery } from "@/lib/catalog-filter";
-import { categories } from "@/lib/categories";
+import { categoryTabs } from "@/lib/categories";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
 import { productWhatsApp } from "@/lib/whatsapp";
@@ -33,7 +33,7 @@ export function Catalog({ products, whatsapp, website, category, query }: Contac
           </form>
         </div>
         <nav className={styles.filters} aria-label="Koleksiyon kategorileri">
-          {["", ...categories].map((item) => (
+          {categoryTabs.map((item) => (
             <Link key={item} href={catalogHref(item, query)} aria-current={item === category ? "true" : undefined}>
               {item || "Tümü"}
             </Link>
@@ -70,7 +70,7 @@ export function ProductGrid({ products, whatsapp, website }: ContactSettings & {
               <p>{product.category}{product.material && ` · ${product.material}`}</p>
               <h3><Link href={detail} prefetch>{product.name}</Link></h3>
               {specs && <p className={styles.productSpecs}>{specs}</p>}
-              <p className={styles.productPrice}>{product.priceKurus === null ? "Fiyat sorunuz." : `Demo fiyatı: ${formatPrice(product.priceKurus)}`}</p>
+              <p className={styles.productPrice}>{product.priceKurus === null ? "Fiyat sorunuz." : formatPrice(product.priceKurus)}</p>
               {contact ? (
                 <a className={styles.productAction} href={contact} aria-label={`${product.name} için WhatsApp’tan bilgi al`}>WhatsApp’tan sor</a>
               ) : <Link className={styles.productAction} href={detail}>Ürünü incele</Link>}

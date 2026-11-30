@@ -18,7 +18,7 @@ Yerel demo, örnek vitrin, kategori filtresi, ürün detayları, katalog ve sağ
 ## Pilot için önerilen kapsam
 
 1. **Vitrin.** Ürün fotoğrafının altında satış fiyatı, onun altında WhatsApp düğmesi görünür. Hazır mesajda ürün adı ve bağlantısı bulunur. Mesajı müşteri gönderir.
-2. **Kuyumcu paneli.** Yetkili kullanıcı ürün ekler, fotoğraf ve ürün bilgilerini düzenler, ürünü yayımlar veya vitrinden kaldırır. Mağaza iletişim bilgilerini günceller. Ana sayfada ürün grupları bulunur: bileklik, kolye, küpe, yüzük, alyans, set, bilezik, sarrafiye ve gram altın. Mağaza adresi Bize ulaşın bölümünde yer alır. Görsel yön lüks bir izlenim vermelidir.
+2. **Kuyumcu paneli.** Yetkili kullanıcı ürün ekler, fotoğraf ve ürün bilgilerini düzenler, ürünü yayımlar veya vitrinden kaldırır. Mağaza iletişim bilgilerini günceller. Ana sayfada ürün grupları bulunur: gram altın, sarrafiye grubu, bilezik, bileklik, kelepçe, küpe, kolye, yüzük ve setler. Alyanslar yüzük grubundadır. Mağaza adresi Bize ulaşın bölümünde yer alır. Görsel yön lüks bir izlenim vermelidir.
 3. **Fiyat kontrolü.** Sistem kur değişikliğinde güncel baz fiyatı hesaplar ve yayındaki fiyatı iki eşiğe göre kontrol eder. Yeni fiyat otomatik yayımlanır. Kur, eski ve yeni fiyat ve tetikleme nedeni değişiklik kaydına yazılır (öneri).
 4. **Pilot değerlendirmesi.** Kuyumcunun ürününü kendi başına yayımlayabilmesini ve WhatsApp bağlantısının doğru ürünü ve mağazayı açmasını test ederiz. WhatsApp tıklamaları ilgi göstergesi olarak kullanılabilir. Mesaj sayısını ve satışa dönüşen görüşmeleri mağaza geri bildirimiyle değerlendiririz.
 
@@ -45,6 +45,7 @@ Kur kaynağının adı ve ek milyem müşteriye gösterilmez. Ayar ve gram göst
 | Ürün | Ayar, gram | Ek milyem | Gram ve ayar referansı |
 |---|---|---:|---|
 | Bismark bileklik | 14 ayar, 3,20 g | 300 | [idefix](https://www.idefix.com/14-ayar-altin-bismark-bileklik-5-mm-p-5088837) |
+| Yalın kelepçe | 14 ayar, 4,44 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/italyan-14-ayar-altin-kelepce-bilezik) |
 | Söz alyans çifti | 14 ayar, 4,78 g | 300 | [Altınbaş E0230](https://www.altinbas.com/urun/altin-klasik-bombeli-ikili-alyans-e0230) |
 | Işıltı set | 14 ayar, 10,20 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/telkari-14-ayar-altin-kolye-kupeli-taki-seti) |
 | Çeyrek altın | 22 ayar, 1,75 g | 0 | [idefix](https://www.idefix.com/1-yeni-tarihli-ceyrek-altin-p-6580222) |
@@ -66,3 +67,7 @@ Kur okuma ve iki eşikli hesap kodu hazır. Geliştirici `node --experimental-st
 İlk müşteride aynı kod tabanından mağaza başına ayrı kurulum ve ayrı veri alanı değerlendirilir. Bu yaklaşım, müşterilerin alan adı, marka ve verilerini bağımsız teslim etmeye uygun bir başlangıç olabilir. Birden fazla mağazayı tek panelden yönetme ihtiyacı oluşursa ortak yönetim seçeneği yeniden değerlendirilir. Barındırma, alan adı ve hesap sahipliği ile bakım kapsamı ilk teslimden önce belirlenir.
 
 İş sırası vitrin ve WhatsApp akışı, giriş ve katalog paneli, örnek ürünle fiyat kuralı, pilot doğrulaması şeklindedir. İlk müşteri görüşmesinde marka, fotoğraflar, ürün alanları ve mağazanın WhatsApp numarası da alınır.
+
+## KVKK aydınlatma metni
+
+`/kvkk` sayfası 6698 sayılı Kanun ve Aydınlatma Tebliği'nin asgari içeriğine göre hazırlanmış taslaktır. Unvan, adres, telefon ve e-posta panelden gelir. Gerçek mağazada yayından önce yurt dışı aktarım şartı (Kanun m. 9), barındırma sağlayıcısı ve mağazanın WhatsApp dışındaki veri işleme süreçleri hukukçuyla tamamlanmalıdır. Metin: `src/lib/kvkk.ts`.

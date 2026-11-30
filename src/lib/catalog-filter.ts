@@ -18,7 +18,9 @@ export function catalogHref(category = "", query = "") {
 }
 
 export function matchesCatalogQuery(fields: string[], query: string) {
-  const compare = (value: string) => value.toLocaleLowerCase("tr-TR").normalize("NFC");
+  // Ignore accents so "yuzuk" finds "Yüzük".
+  const compare = (value: string) => value.toLocaleLowerCase("tr-TR")
+    .normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
   const text = compare(fields.join(" "));
   return compare(query).split(/\s+/).every((word) => text.includes(word));
 }

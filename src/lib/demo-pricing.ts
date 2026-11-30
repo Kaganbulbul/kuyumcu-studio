@@ -9,6 +9,7 @@ export const demoPricing: Readonly<Record<string, DemoPricing>> = {
   dugum: { weightMilligrams: 9000, purityMillesimal: 916, additionalMillesimal: 300 },
   denge: { weightMilligrams: 2500, purityMillesimal: 585, additionalMillesimal: 300 },
   bismark: { weightMilligrams: 3200, purityMillesimal: 585, additionalMillesimal: 300 },
+  "yalin-kelepce": { weightMilligrams: 4440, purityMillesimal: 585, additionalMillesimal: 300 },
   "soz-alyans": { weightMilligrams: 4780, purityMillesimal: 585, additionalMillesimal: 300 },
   "isilti-set": { weightMilligrams: 10200, purityMillesimal: 585, additionalMillesimal: 300 },
   "ceyrek-altin": { weightMilligrams: 1750, purityMillesimal: 916, additionalMillesimal: 0 },

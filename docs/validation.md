@@ -61,3 +61,9 @@ Başsız Chrome, beş ölçümün ortancası. Mobil: 1,6 Mbps, 150 ms gecikme, 4
 | Uygulama, tıklamadan ürün fotoğrafına | 432 ms | 269 ms |
 
 Uygulama `inlineCss` ve `staleTimes` deneysel Next.js ayarlarını kullanır. Önceden yüklenen ürün sayfası en fazla 30 saniye önceki fiyatı gösterebilir. Gerçek sunucu ve telefon ölçümü yapılmadı.
+
+## Menü, arama, fotoğraf öncelikli ürün sayfası ve KVKK — 1 Aralık 2026
+
+- TypeScript, ESLint, üretim derlemesi ve `npm run test:panel` başarılı. Test, mağaza bilgileri kayıtlıyken menüde oluşan sunucu hatasını yakaladı, hata düzeltildi.
+- Uygulama ve Pages demosu başsız Chrome'da 1440×900, 768×1024, 390×844, 320×640 ve 844×390 boyutlarında denendi: menüden kategori seçme, Türkçe karaktersiz arama, aramadan ürüne geçiş, fotoğraftan açıklamaya kayma, KVKK sayfası. Yatay taşma, kırık görsel ve konsol hatası yok. Escape menüyü kapatıyor (uygulama).
+- Fiziksel telefon, Safari ve ekran okuyucu denenmedi. KVKK metni hukukçu incelemesinden geçmedi.

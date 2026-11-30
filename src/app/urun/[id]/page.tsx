@@ -17,7 +17,8 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
   const product = getCatalogProduct(id);
   if (!product) notFound();
 
-  const { whatsapp, website } = getShopSettings();
+  const settings = getShopSettings();
+  const { whatsapp, website } = settings;
   const contact = productWhatsApp(whatsapp, website, product.id, product.name);
   const specs = formatSpecs(product);
   const related = listCatalogProducts()
@@ -25,30 +26,35 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
     .slice(0, 4);
 
   return (
-    <StorefrontFrame whatsapp={whatsapp}>
+    <StorefrontFrame settings={settings}>
       <main id="icerik">
-        <div className={styles.detailContainer}>
+        <section className={styles.productHero} aria-label={`${product.name} fotoğrafı`}>
+          <div className={styles.productBackdrop} aria-hidden="true"><ProductImage {...product} decorative /></div>
+          <div className={styles.productPhoto}><ProductImage {...product} large /></div>
+          <a className={styles.scrollCue} href="#aciklama">
+            Ürün açıklaması
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg>
+          </a>
+        </section>
+        <section id="aciklama" className={styles.productInfo}>
           <nav className={styles.breadcrumb} aria-label="Bulunduğun yer">
             <Link href={catalogHref()}>Koleksiyon</Link>
             <span aria-hidden="true">/</span>
             <Link href={catalogHref(product.category)}>{product.category}</Link>
           </nav>
-          <div className={styles.detailGrid}>
-            <div className={styles.detailMedia}><ProductImage {...product} large /></div>
-            <div className={styles.detailText}>
-              <p className={styles.kicker}><span aria-hidden="true" />{product.category}</p>
-              <h1>{product.name}</h1>
-              {product.material && <p className={styles.detailMaterial}>{product.material}</p>}
-              {specs && <p className={styles.detailSpecs}>{specs}</p>}
-              <p className={styles.detailPrice}>
-                {product.priceKurus === null ? "Fiyat bilgisi için mağazaya danış." : `Demo fiyatı: ${formatPrice(product.priceKurus)}`}
-              </p>
-              {contact ? <a className={styles.primary} href={contact}>WhatsApp’tan sor</a> :
-                <Link className={styles.primary} href="/#iletisim">Mağaza iletişimi</Link>}
-              {product.description && <p className={styles.detailDescription}>{product.description}</p>}
-            </div>
+          <div className={styles.detailText}>
+            <h1>{product.name}</h1>
+            {product.material && <p className={styles.detailMaterial}>{product.material}</p>}
+            {specs && <p className={styles.detailSpecs}>{specs}</p>}
+            <p className={styles.detailPrice}>
+              {product.priceKurus === null ? "Fiyat bilgisi için mağazaya danış." : formatPrice(product.priceKurus)}
+            </p>
+            {product.description && <p className={styles.detailDescription}>{product.description}</p>}
+            {contact ? <a className={styles.primary} href={contact}>WhatsApp’tan sor</a> :
+              <Link className={styles.primary} href="/#iletisim">Mağaza iletişimi</Link>}
+            <p className={styles.detailLegal}>Bize yazmadan önce <Link href="/kvkk">KVKK aydınlatma metnini</Link> okuyabilirsin.</p>
           </div>
-        </div>
+        </section>
         {related.length > 0 && (
           <section className={styles.collection} aria-labelledby="related-title">
             <div className={styles.collectionInner}>

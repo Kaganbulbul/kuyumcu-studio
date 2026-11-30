@@ -13,7 +13,7 @@ const notices: Record<string, string> = {
   photo: "Fotoğraf JPEG, PNG veya WebP olmalı ve 750 KB’yi geçmemeli.",
   conflict: "Ürün başka bir oturumda değişti. Güncel bilgileri kontrol edip tekrar kaydedin.",
   saved: "Ürün kaydedildi.",
-  "settings-invalid": "WhatsApp numarasını ülke koduyla, site adresini https:// ile girin.",
+  "settings-invalid": "WhatsApp numarasını ülke koduyla, site adresini https:// ile girin. Telefon, e-posta ve metin alanlarını kontrol edin.",
   "settings-saved": "Mağaza bilgileri kaydedildi.",
 };
 
@@ -70,6 +70,11 @@ export default async function Panel({ searchParams }: {
         <h2>Mağaza iletişimi</h2>
         <form action={saveSettings} className="panel-form">
           <label>WhatsApp numarası<input name="whatsapp" type="tel" defaultValue={settings.whatsapp} placeholder="+90 5…" maxLength={25} /></label>
+          <label>Telefon<input name="phone" type="tel" defaultValue={settings.phone} maxLength={20} /></label>
+          <label>E-posta<input name="email" type="email" defaultValue={settings.email} maxLength={120} /></label>
+          <label>Ticari unvan<input name="legalName" defaultValue={settings.legalName} maxLength={200} aria-describedby="legal-name-help" /></label>
+          <p id="legal-name-help">KVKK aydınlatma metninde veri sorumlusu olarak görünür.</p>
+          <label>Mağaza tarihçesi<textarea name="history" defaultValue={settings.history} rows={4} maxLength={1500} /></label>
           <label>Mağaza adresi<textarea name="address" defaultValue={settings.address} rows={2} maxLength={300} /></label>
           <label>Web sitesi adresi<input name="website" type="url" defaultValue={settings.website} placeholder="https://…" aria-describedby="site-address-help" /></label>
           <p id="site-address-help">Site adresi girildiğinde WhatsApp mesajına ürün bağlantısı eklenir.</p>

@@ -1,12 +1,3 @@
-.pagesDemo .headerInner {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.pagesDemo .mainNav {
-  justify-content: flex-end;
-  gap: 8px clamp(12px, 3vw, 28px);
-}
-
 .pagesDemo .product {
   display: flex;
   flex-direction: column;
@@ -37,22 +28,11 @@
 }
 
 @media (max-width: 760px) {
-  .pagesDemo .headerInner {
-    min-height: 64px;
-    padding-block: 6px;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 12px;
-  }
-
   .pagesDemo .wordmark {
     display: grid;
-    place-content: center start;
+    place-content: center;
     min-height: 44px;
     font-size: 1.85rem;
-  }
-
-  .pagesDemo .mainNav {
-    grid-area: 1 / 2;
   }
 
   .pagesDemo .hero {
@@ -93,22 +73,6 @@
 
   .pagesDemo .contact {
     padding-block: 30px;
-  }
-}
-
-@media (max-width: 360px) {
-  .pagesDemo .footer {
-    gap: 8px;
-    flex-wrap: nowrap;
-    font-size: .72rem;
-  }
-
-  .pagesDemo .mainNav {
-    gap: 0 10px;
-  }
-
-  .pagesDemo .mainNav a {
-    font-size: .8rem;
   }
 }
 
@@ -177,4 +141,10 @@
   font-weight: 700;
   font-size: .8rem;
   text-align: center;
+}
+
+.pagesDemo .productInfo .pagesWhatsApp {
+  max-width: 320px;
+  margin-top: 0;
+  font-size: .88rem;
 }

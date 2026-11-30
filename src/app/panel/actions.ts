@@ -40,10 +40,16 @@ export async function saveSettings(form: FormData) {
   const whatsapp = text(form, "whatsapp").replace(/[+\s()-]/g, "");
   const address = text(form, "address");
   const website = safeWebsite(text(form, "website"));
-  if ((whatsapp && !/^[1-9]\d{7,14}$/.test(whatsapp)) || address.length > 300 || website === null) {
+  const phone = text(form, "phone");
+  const email = text(form, "email");
+  const legalName = text(form, "legalName");
+  const history = text(form, "history");
+  if ((whatsapp && !/^[1-9]\d{7,14}$/.test(whatsapp)) || address.length > 300 || website === null ||
+      (phone && !/^\+?[0-9 ()-]{7,20}$/.test(phone)) || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+      email.length > 120 || legalName.length > 200 || history.length > 1500) {
     redirect("/panel?notice=settings-invalid#magaza");
   }
-  saveShopSettings({ whatsapp, address, website });
+  saveShopSettings({ whatsapp, address, website, phone, email, legalName, history });
   revalidatePath("/");
   revalidatePath("/urun/[id]", "page");
   redirect("/panel?notice=settings-saved#magaza");

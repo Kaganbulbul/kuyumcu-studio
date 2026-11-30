@@ -79,7 +79,7 @@ try {
   const unauthorized = await submit(editor, "grams", formWith(fields), false);
   assert.equal(unauthorized.status,303);
   assert.equal(unauthorized.headers.get("location"),"/panel");
-  assert.equal((await products()).length,9);
+  assert.equal((await products()).length,10);
 
   const draft = formWith(fields);
   draft.set("photo", new Blob([png], {type:"image/png"}), "test.png");
@@ -112,7 +112,7 @@ try {
   assert.equal((await products()).find(p=>p.id===id)?.name,fields.name);
 
   const settings = await (await get("/panel", true)).text();
-  const settingsSave = await submit(settings,"whatsapp",formWith({whatsapp:"+1 202 555 0119",address:"Test adresi",website:"https://example.invalid"}));
+  const settingsSave = await submit(settings,"whatsapp",formWith({whatsapp:"+1 202 555 0119",address:"Test adresi",phone:"+90 212 000 00 00",email:"test@example.invalid",legalName:"Test Kuyumculuk",history:"Test tarihçesi",website:"https://example.invalid"}));
   assert.equal(settingsSave.status,303);
   assert.match(settingsSave.headers.get("location") ?? "",/settings-saved/);
   const detail = await (await get("/urun/" + id)).text();
@@ -122,7 +122,7 @@ try {
   assert.match(home, /Test adresi/);
   assert.match(home, /Altının en/);
   assert.match(home, /petrol\.webp/);
-  assert.match(home, /Demo fiyatı:/);
+  assert.doesNotMatch(home + detail, /Demo fiyatı/);
   assert.match(home, /https:\/\/wa\.me\/12025550119/);
   assert.match(home, /Kategorileri keşfet/);
   assert.match(home, /Koleksiyonda ara/);
@@ -131,6 +131,20 @@ try {
   assert.match(detail, /22 ayar · 7 g/);
   assert.match(home, /22 ayar · 7 g/);
   assert.match(home, /24 ayar · 1 g/);
+  const tabs = [...home.matchAll(/<a[^>]*kategori=[^>]*>([^<]+)<\/a>/g)].map(item=>item[1]);
+  for (const tab of ["Gram altın","Sarrafiye grubu","Bilezik","Bileklik","Kelepçe","Küpe","Kolye","Yüzük","Setler"]) assert.ok(tabs.includes(tab), tab);
+  assert.doesNotMatch(home, />(?:Alyans|Set|Sarrafiye)</);
+  assert.doesNotMatch(home + detail, /:E\{\\?"digest/);
+  assert.match(home, /Menüyü aç/);
+  assert.match(home, /Test tarihçesi/);
+  assert.match(home, /tel:\+902120000000/);
+  assert.match(detail, /id="aciklama"/);
+  const kvkk = await (await get("/kvkk")).text();
+  assert.match(kvkk, /Test Kuyumculuk/);
+  assert.match(kvkk, /6698 sayılı/);
+  assert.match(kvkk, /m\. 5\/2-c/);
+  const plainSearch = await (await get("/?q=gecici+yuzugu")).text();
+  assert.ok(plainSearch.includes(fields.name));
   assert.doesNotMatch(home, /Fiyat sorunuz/);
   const publicApi = await (await get("/api/products")).text();
   for (const page of [home, detail, publicApi]) assert.doesNotMatch(page, /ozan/i);
@@ -189,7 +203,7 @@ try {
   assert.match(archive.headers.get("location") ?? "",/notice=saved/);
   assert.equal((await get("/urun/" + id)).status,404);
   assert.equal((await get("/urun-fotografi/" + id)).status,404);
-  assert.equal((await products()).length,9);
+  assert.equal((await products()).length,10);
 
   const logoutForm = settings.match(/<form[^>]*>[\s\S]*?<\/form>/g)?.find(item=>item.includes("Çıkış yap"));
   assert.ok(logoutForm);
