@@ -48,7 +48,16 @@ Kur kaynağının adı ve ek milyem müşteriye gösterilmez. Ayar ve gram göst
 | Yalın kelepçe | 14 ayar, 4,44 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/italyan-14-ayar-altin-kelepce-bilezik) |
 | Söz alyans çifti | 14 ayar, 4,78 g | 300 | [Altınbaş E0230](https://www.altinbas.com/urun/altin-klasik-bombeli-ikili-alyans-e0230) |
 | Işıltı set | 14 ayar, 10,20 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/telkari-14-ayar-altin-kolye-kupeli-taki-seti) |
-| Çeyrek altın | 22 ayar, 1,75 g | 0 | [idefix](https://www.idefix.com/1-yeni-tarihli-ceyrek-altin-p-6580222) |
+| Açık uçlu kelepçe | 14 ayar, 5,29 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/kartiyer-14-ayar-kelepce-altin-bilezik) |
+| Burma bilezik | 22 ayar, 15,10 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/burma-22-ayar-altin-bilezik-1510-gr) |
+| Halkalı bileklik | 14 ayar, 5,00 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/14-ayar-altin-favori-halkali-bileklik) |
+| Top küpe | 14 ayar, 1,83 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/14-ayar-altin-top-kupe-8-mm) |
+| Plaka kolye | 14 ayar, 2,35 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/24-cm-capli-isimlik-14-ayar-altin-plaka-kolye) |
+| Şövalye yüzük | 14 ayar, 2,39 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/dilimli-sovalye-model-14-ayar-altin-yuzuk) |
+| Üçlü set | 14 ayar, 10,10 g | 300 | [Bilezikci](https://www.bilezikci.com/urun/kupe-yuzuk-kolyeli-14-ayar-3lu-altin-set) |
+| Ziynet çeyrek, yarım, tam | 22 ayar, 1,754 / 3,508 / 7,016 g | 0 | [Hazine ve Maliye Bakanlığı](https://ms.hmb.gov.tr/uploads/sites/7/2021/05/Sorularla_Cumhuriyet_Altini.pdf) |
+| Ata (birlik sikke) | 22 ayar, 7,216 g | 0 | Aynı belge |
+| 5 ve 10 gram altın | 24 ayar (995) | 0 | 5 g: [idefix](https://www.idefix.com/5-gr-24-ayar-kulce-altin-p-6337716). 10 g aynı ayarla varsayıldı. |
 | 1 gram altın | 24 ayar (995), 1 g | 0 | [idefix](https://www.idefix.com/1-gr-3-adet-24-ayar-kulce-altin-p-6337841) |
 
 Düğüm (22 ayar, 9 g) ve Denge (14 ayar, 2,5 g) mevcut temsili değerlerini korur, 300 ek milyemle fiyatlanır.

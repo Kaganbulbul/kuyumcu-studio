@@ -25,7 +25,7 @@ export function ProductImage({ id, name, category, hasPhoto, large, decorative }
         fill
         preload={large}
         unoptimized={hasPhoto}
-        sizes={large ? "(max-width: 760px) 100vw, 760px" : "(max-width: 820px) 45vw, 25vw"}
+        sizes={large ? "(max-width: 760px) 100vw, 760px" : decorative ? "200px" : "(max-width: 820px) 45vw, 25vw"}
       />
     </div>
   );

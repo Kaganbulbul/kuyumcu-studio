@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { products } from "./catalog.ts";
+import { categories } from "./categories.ts";
 import { evaluatePrice } from "./pricing.ts";
 import { demoPricing } from "./demo-pricing.ts";
 
@@ -158,6 +159,25 @@ function withCatalog<T>(operation: (db: DatabaseSync) => T): T {
         db.exec("PRAGMA user_version = 6");
       });
     }
+    if (schemaVersion() === 6) {
+      transaction(db, () => {
+        if (schemaVersion() !== 6) return;
+        // Let the demo quarter coin take its corrected weight and price below.
+        db.exec(`
+          UPDATE products SET weight_mg = NULL, purity_millesimal = NULL, additional_millesimal = NULL
+          WHERE id = 'ceyrek-altin' AND revision = 0 AND weight_mg = 1750
+        `);
+        addDemoCatalog(db);
+        db.exec("PRAGMA user_version = 7");
+      });
+    }
+    if (schemaVersion() === 7) {
+      transaction(db, () => {
+        if (schemaVersion() !== 7) return;
+        addDemoCatalog(db);
+        db.exec("PRAGMA user_version = 8");
+      });
+    }
     return operation(db);
   } finally {
     db.close();
@@ -173,7 +193,9 @@ function addDemoCatalog(db: DatabaseSync) {
     INSERT INTO products (id, name, category, material, description)
     VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
   `);
-  const describe = db.prepare("UPDATE products SET description = ? WHERE id = ? AND revision = 0");
+  const describe = db.prepare(`
+    UPDATE products SET name = ?, category = ?, material = ?, description = ? WHERE id = ? AND revision = 0
+  `);
   const price = db.prepare(`
     UPDATE products SET weight_mg = ?, purity_millesimal = ?, additional_millesimal = ?, price_kurus = ?
     WHERE id = ? AND revision = 0 AND weight_mg IS NULL AND purity_millesimal IS NULL
@@ -185,7 +207,7 @@ function addDemoCatalog(db: DatabaseSync) {
   `);
   for (const product of products) {
     insert.run(product.id, product.name, product.category, product.material, product.description);
-    describe.run(product.description, product.id);
+    describe.run(product.name, product.category, product.material, product.description, product.id);
     const pricing = demoPricing[product.id];
     if (!pricing) continue;
     const priceKurus = quote ? evaluatePrice({ ...pricing, quoteKurusPerGram: quote.rate_kurus }).priceKurus : null;
@@ -203,7 +225,8 @@ export function listCatalogProducts() {
   return withCatalog((db) => {
     const rows = db.prepare(`SELECT ${publicProductFields} FROM products WHERE published = 1 ORDER BY rowid`).all();
     // SQLite rows have a null prototype. Client components need plain objects.
-    return rows.map((row) => ({ ...row, hasPhoto: Boolean(row.hasPhoto) }) as CatalogProduct);
+    const list = rows.map((row) => ({ ...row, hasPhoto: Boolean(row.hasPhoto) }) as CatalogProduct);
+    return list.sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category));
   });
 }
 

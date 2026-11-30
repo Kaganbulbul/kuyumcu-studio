@@ -45,7 +45,7 @@ Yerel önizlemede [kuyumcu panelini](http://localhost:3100/panel) aç ve `.data/
 node --experimental-strip-types scripts/refresh-prices.mts
 ```
 
-Bu komut Ozan Döviz Has Altın Satış verisini bir kez okur ve demo fiyatlarını günceller. `npm run prices` açık kaldığı sürece kuru 10 dakikada bir okur ve fiyatları tam %3 hedefe döndürür. Komuta saniye cinsinden başka bir aralık da verilebilir. 10 dakikadan sık okumalarda aradaki okumalar yalnızca eşik aşılırsa fiyatı değiştirir. Web sunucusu ve güncelleme komutu aynı dizinden çalıştığında `.data/catalog.sqlite` dosyasını paylaşır. Başka bir dosya kullanmak için iki süreçte de aynı mutlak `KUYUMCU_DB_PATH` değerini ver. Kur alınamadığında kaydedilmiş fiyat korunur. On demo ürününün tamamı hesaplanır.
+Bu komut Ozan Döviz Has Altın Satış verisini bir kez okur ve demo fiyatlarını günceller. `npm run prices` açık kaldığı sürece kuru 10 dakikada bir okur ve fiyatları tam %3 hedefe döndürür. Komuta saniye cinsinden başka bir aralık da verilebilir. 10 dakikadan sık okumalarda aradaki okumalar yalnızca eşik aşılırsa fiyatı değiştirir. Web sunucusu ve güncelleme komutu aynı dizinden çalıştığında `.data/catalog.sqlite` dosyasını paylaşır. Başka bir dosya kullanmak için iki süreçte de aynı mutlak `KUYUMCU_DB_PATH` değerini ver. Kur alınamadığında kaydedilmiş fiyat korunur. 22 demo ürününün tamamı hesaplanır.
  Başka projeden dosya, hesap veya secret taşınmadı. Çizimler ve marka örnektir; gerçek satış/fiyat/iletişim içermez.
 Tek uygulama seçimi [Next.js kurulum dokümanını](https://nextjs.org/docs/app/getting-started/installation) temel alır. Next.js + TypeScript tanıdık kalırken ayrı servis işletme ihtiyacını erteler.
 

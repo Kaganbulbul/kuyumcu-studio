@@ -49,7 +49,7 @@ const formWith = (fields: Record<string, string | number>) => {
   for (const [key, value] of Object.entries(fields)) form.set(key, String(value));
   return form;
 };
-type PublishedProduct = { id: string; name: string; priceKurus: number | null; hasPhoto: boolean };
+type PublishedProduct = { id: string; name: string; category: string; priceKurus: number | null; hasPhoto: boolean };
 const products = async (): Promise<PublishedProduct[]> => (await (await get("/api/products")).json()).products;
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+rJr0AAAAASUVORK5CYII=", "base64");
 try {
@@ -79,7 +79,7 @@ try {
   const unauthorized = await submit(editor, "grams", formWith(fields), false);
   assert.equal(unauthorized.status,303);
   assert.equal(unauthorized.headers.get("location"),"/panel");
-  assert.equal((await products()).length,10);
+  assert.equal((await products()).length,22);
 
   const draft = formWith(fields);
   draft.set("photo", new Blob([png], {type:"image/png"}), "test.png");
@@ -135,6 +135,13 @@ try {
   for (const tab of ["Gram altın","Sarrafiye grubu","Bilezik","Bileklik","Kelepçe","Küpe","Kolye","Yüzük","Setler"]) assert.ok(tabs.includes(tab), tab);
   assert.doesNotMatch(home, />(?:Alyans|Set|Sarrafiye)</);
   assert.doesNotMatch(home + detail, /:E\{\\?"digest/);
+  for (const tab of tabs) {
+    const shown = (await products()).filter(p=>p.category===tab);
+    assert.ok(shown.length >= 2, tab);
+  }
+  const order = ["Gram altın","Sarrafiye grubu","Bilezik","Bileklik","Kelepçe","Küpe","Kolye","Yüzük","Setler"];
+  const positions = (await products()).map(p=>order.indexOf(p.category));
+  assert.deepEqual(positions, [...positions].sort((a,b)=>a-b));
   assert.match(home, /Menüyü aç/);
   assert.match(home, /Test tarihçesi/);
   assert.match(home, /tel:\+902120000000/);
@@ -150,7 +157,7 @@ try {
   for (const page of [home, detail, publicApi]) assert.doesNotMatch(page, /ozan/i);
   assert.doesNotMatch(publicApi, /additionalMillesimal/);
   assert.equal((await products()).find(p=>p.id==="gram-altin")?.priceKurus, 625159);
-  assert.equal((await products()).find(p=>p.id==="ceyrek-altin")?.priceKurus, 1007165);
+  assert.equal((await products()).find(p=>p.id==="ceyrek-altin")?.priceKurus, 1009467);
 
   const categoryPage = await (await get("/?kategori=" + encodeURIComponent("Yüzük"))).text();
   assert.ok(categoryPage.includes(fields.name));
@@ -203,7 +210,7 @@ try {
   assert.match(archive.headers.get("location") ?? "",/notice=saved/);
   assert.equal((await get("/urun/" + id)).status,404);
   assert.equal((await get("/urun-fotografi/" + id)).status,404);
-  assert.equal((await products()).length,10);
+  assert.equal((await products()).length,22);
 
   const logoutForm = settings.match(/<form[^>]*>[\s\S]*?<\/form>/g)?.find(item=>item.includes("Çıkış yap"));
   assert.ok(logoutForm);

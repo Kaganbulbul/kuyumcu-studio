@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { products } from "../src/lib/catalog.ts";
-import { categoryTabs } from "../src/lib/categories.ts";
+import { categories, categoryTabs } from "../src/lib/categories.ts";
 import { demoPricing } from "../src/lib/demo-pricing.ts";
 import { formatPrice } from "../src/lib/format-price.ts";
 import { formatSpecs } from "../src/lib/format-specs.ts";
@@ -55,6 +55,8 @@ const cards = items.map((item) => `
       ${whatsAppLink(item)}
     </div>
   </article>`).join("");
+const categoryTiles = categories.map((category) => `
+          <a class="categoryTile" href="?kategori=${encodeURIComponent(category)}#koleksiyon" data-tile="${category}"><span class="categoryImage">${productImage(items.find((item) => item.category === category), "./", { sizes: "(max-width: 760px) 30vw, 130px", alt: "" })}</span><span>${category}</span></a>`).join("");
 const filters = categoryTabs.map((category) => category || "Tümü")
   .map((item) => `<button type="button" data-filter="${item}" aria-pressed="${item === "Tümü"}">${item}</button>`).join("");
 
@@ -165,6 +167,12 @@ const home = page({
         <h1 id="hero-title">Altının en<br><em>sade hâli.</em></h1>
         <p class="heroDescription">Bileklikten gram altına, her kategoriden örnek ürünlerin yer aldığı vitrin.</p>
         <a class="primary" href="#koleksiyon">Koleksiyonu keşfet</a>
+      </div>
+    </section>
+    <section id="kategoriler" class="categorySection" aria-labelledby="category-title">
+      <div class="collectionInner">
+        <h2 id="category-title">Kategorileri keşfet</h2>
+        <div class="categoryTiles">${categoryTiles}</div>
       </div>
     </section>
     <section id="koleksiyon" class="collection" aria-labelledby="collection-title">

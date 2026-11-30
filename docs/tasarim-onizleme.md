@@ -20,3 +20,7 @@ Görseller yerleşik ImageGen ile oluşturuldu, WebP olarak `public/tasarim` kla
 Dört örnek ürün fotoğrafı yerleşik ImageGen ile açık kireç taşı üzerinde tek karelik bir 2 × 2 ürün çekimi olarak oluşturuldu ve kartlara ayrıldı. İlk karede sade altın halka, ikinci karede tek taşlı ince kolye, üçüncü karede düğümlü bilezik, dördüncü karede halka küpeler yer alır. Dosyalar `public/tasarim/demo-urun/` altında. Panelden yüklenen fotoğraf önceliklidir.
 
 Bileklik, alyans, çeyrek ve gram altın görselleri proje için kodla üç boyutlu çizildi. Set görseli projedeki kolye ve küpe fotoğraflarının birleşimidir. Başka mağazanın fotoğrafı kullanılmadı.
+
+Ana sayfadaki kategori kutuları, o kategorinin ilk ürün görselini gösterir. Gram altın, sarrafiye ve ikinci ürün görselleri de kodla çizildi. Sarrafiye görselleri gerçek sikke tasarımını kopyalamaz.
+
+1 gram altın fotoğrafı Wikimedia Commons'taki kamu malı [1g goldbarren.jpg](https://commons.wikimedia.org/wiki/File:1g_goldbarren.jpg) dosyasıdır (Molch-Entertainment, kendi çalışması). Külçenin üzerindeki 999,9 ibaresi, hesapta kullanılan 995 değerinden farklıdır. Lisansı doğrulanabilen bir çeyrek altın fotoğrafı bulunamadığı için çeyrek çizim olarak kaldı.

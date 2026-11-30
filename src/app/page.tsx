@@ -1,21 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Catalog } from "@/components/catalog";
+import { ProductImage } from "@/components/product-image";
 import { StorefrontFrame } from "@/components/storefront-frame";
 import styles from "@/components/storefront.module.css";
 import { catalogHref, readCatalogFilter } from "@/lib/catalog-filter";
+import { categories } from "@/lib/categories";
 import { getShopSettings, listCatalogProducts } from "@/lib/catalog-store";
-
-const featuredCategories = [
-  { name: "Bilezik", image: "/tasarim/burma.webp" },
-  { name: "Gram altın", image: "/tasarim/gram.webp" },
-  { name: "Sarrafiye grubu", image: "/tasarim/ceyrek.webp" },
-];
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const filter = readCatalogFilter(await searchParams);
   const settings = getShopSettings();
   const products = listCatalogProducts();
+  const featuredCategories = categories.map((name) => ({
+    name, product: products.find((product) => product.category === name),
+  }));
 
   return (
     <StorefrontFrame settings={settings}>
@@ -42,9 +41,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <div className={styles.collectionInner}>
             <h2 id="category-title">Kategorileri keşfet</h2>
             <div className={styles.categoryTiles}>
-              {featuredCategories.map(({ name, image }) => (
+              {featuredCategories.map(({ name, product }) => (
                 <Link href={catalogHref(name)} className={styles.categoryTile} key={name}>
-                  <span className={styles.categoryImage}><Image src={image} fill sizes="82px" alt="" /></span>
+                  <span className={styles.categoryImage}>{product && <ProductImage {...product} decorative />}</span>
                   <span>{name}</span>
                 </Link>
               ))}

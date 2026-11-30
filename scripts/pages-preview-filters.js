@@ -20,3 +20,13 @@ for (const button of buttons) {
 
 const requested = new URLSearchParams(location.search).get("kategori");
 if (buttons.some((button) => button.dataset.filter === requested)) show(requested);
+
+for (const tile of document.querySelectorAll("[data-tile]")) {
+  tile.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    show(tile.dataset.tile);
+    history.replaceState(null, "", tile.getAttribute("href"));
+    document.getElementById("koleksiyon").scrollIntoView();
+  });
+}
