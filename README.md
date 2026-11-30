@@ -1,0 +1,50 @@
+# Kuyumcu Studio
+Yerel kuyumculara yönelik bağımsız web projesi. Demo mağaza adı: Lâl.
+
+## Çalıştırma
+Node.js 22 ve npm ile kuruldu.
+```sh
+npm ci
+npm run build
+npm run preview
+```
+Yerel demo: http://localhost:3100. Önizleme, sayfaları üretim derlemesinden sunar.
+
+Kod geliştirirken ayrı bir portta `npm run dev -- --port 3101` çalıştırılabilir.
+
+## Kontroller
+```sh
+npm run lint
+npm run build
+npm run test:panel
+```
+Üretim sunucusu: `npm run start -- --hostname 127.0.0.1 --port 3100`.
+
+## Yapı
+- `src/app`: sayfalar ve `/api/health`, `/api/products` uçları.
+- `src/components`: kategori filtresi ve temsili ürün çizimleri.
+- `src/lib/catalog.ts`: değiştirilebilir demo marka/katalog.
+- `src/app/globals.css`: renk, tipografi ve responsive düzen.
+- `docs/plan.md`: karar statüleri, kapsam ve görüşme soruları.
+
+Katalog ve fiyat geçmişi yerel SQLite dosyasında saklanır.
+
+## Kuyumcu paneli
+
+```sh
+node --experimental-strip-types scripts/setup-panel.mts
+```
+
+Yerel önizlemede [kuyumcu panelini](http://localhost:3100/panel) aç ve `.data/panel-password` içindeki parolayı kullan. Komut mevcut parolayı korur. Parola yeni oluşturulduysa önizlemeyi yeniden başlat. Panelde ürün, fotoğraf ve fiyat girdileri düzenlenebilir, ürün taslakta tutulabilir veya yayımlanabilir. Mağaza iletişimi bölümünde WhatsApp numarasını ülke koduyla, site adresini HTTPS ile gir. Site adresi eklenirse WhatsApp mesajına ürünün bağlantısı da eklenir.
+
+Üretim çalıştırmasında panel girişi için en az 20 karakterli `KUYUMCU_ADMIN_PASSWORD` ortam değişkeni kullanılır. Üretimde web ve kur kontrolü aynı kalıcı SQLite dosyasını kullanmalıdır.
+
+## Demo fiyatlarını güncelleme
+
+```sh
+node --experimental-strip-types scripts/refresh-prices.mts
+```
+
+Bu komut Ozan Döviz Has Altın Satış verisini bir kez okur ve demo fiyatlarını günceller. Komuta saniye cinsinden bir aralık verirsen açık kaldığı sürece kontrolleri tekrarlar. Web sunucusu ve güncelleme komutu aynı dizinden çalıştığında `.data/catalog.sqlite` dosyasını paylaşır. Başka bir dosya kullanmak için iki süreçte de aynı mutlak `KUYUMCU_DB_PATH` değerini ver. Kur alınamadığında kaydedilmiş fiyat korunur. İki demo ürünü hesaplanabilir, kalan iki ürün için fiyat görünmez.
+ Başka projeden dosya, hesap veya secret taşınmadı. Çizimler ve marka örnektir; gerçek satış/fiyat/iletişim içermez.
+Tek uygulama seçimi [Next.js kurulum dokümanını](https://nextjs.org/docs/app/getting-started/installation) temel alır. Next.js + TypeScript tanıdık kalırken ayrı servis işletme ihtiyacını erteler.

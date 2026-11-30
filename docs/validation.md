@@ -1,0 +1,42 @@
+# Doğrulama — 30 Kasım 2026
+- npm kurulumu tamamlandı; kurulum anındaki audit 0 açık bildirdi.
+- npm run build başarılı; derleme içindeki TypeScript kontrolü başarılı.
+- Yerel HTTP: / ve /urun/ince-halka 200; /urun/bilinmeyen 404.
+- /api/health ve /api/products 200; katalog yanıtında 4 demo ürün doğrulandı.
+- İlk derlemede CSS import yolu ve dinamik ürün parametrelerinin prerender sorunu bulundu, düzeltildi ve son derleme geçti.
+- Tarayıcı erişim sunucusu kullanılamadı: görsel, mobil ve tıklama testleri yapılmadı. Kategori filtresi tarayıcıda doğrulanmadı.
+- Veritabanı, ödeme, gerçek müşteri ve yayın testi kapsam dışı; bu bir yerel başlangıçtır.
+- Geliştirme sunucusu 127.0.0.1:3100 üzerinde başlatıldı. Oturum sona ererse README komutuyla yeniden başlatılabilir.
+
+## Kalıcı katalog ve kur güncellemesi
+
+- Üretim derlemesi ve TypeScript başarılı.
+- Ayrı test veritabanında ilk fiyat, aralıkta fiyatı koruma, artış, düşüş, eski ve tekrar eden kur, fiyat geçmişi ve hata halinde işlemin geri alınması doğrulandı.
+- Üretim sunucusunda üç kur senaryosu için ana sayfa, ürün detayı ve katalog API aynı kayıtlı fiyatı verdi. Bilinmeyen ürün 404 döndü.
+- Ozan Döviz Has Altın Satış verisi bir kez okunarak yerel katalogdaki iki demo ürününün fiyatı kaydedildi. Test kurları ayrı dosyaya yazıldı.
+- Sürekli kur takibi üretimde etkinleştirilmedi. Görsel tarayıcı testi yapılmadı.
+
+## Kuyumcu paneli, WhatsApp ve periyodik kur
+
+- Son üretim derlemesi ve TypeScript kontrolü başarılı.
+- Ayrı test veritabanında giriş, yanlış parola, oturumsuz yazma engeli, çıkış sonrası oturum iptali, ürün ve fotoğraf ekleme, taslak gizliliği, yayın, yayından kaldırma ve eski form çakışması doğrulandı.
+- Ürün paneldeki fiyat girdilerinden fiyatlandı. Test numarasıyla üretilen WhatsApp bağlantısının ürün adını ve adresini taşıdığı doğrulandı. Mesaj gönderilmedi.
+- Periyodik süreç simüle edilen kur artışı ve HTTP 503 ile denendi. Başarısız okumada kayıtlı fiyat korundu, sonraki başarılı okumada fiyat güncellendi.
+- Yerel demoda 300 saniyelik kontrol süreci başlatıldı ve ilk Ozan Döviz okuması başarılı oldu. Aralık demo tercihidir. Üretim kontrol sıklığı ve veri kullanım koşulları halen açık.
+- Tarayıcı erişim aracı kullanılamadı. Görsel ve dar ekran testi yapılmadı.
+
+## Panel yenileme döngüsü ve teslim kontrolü
+
+- Geliştirme sunucusu kayıtlarında art arda panel istekleri ve derleme bildirimleri görüldü. 3100 adresi durdurulan geliştirme sunucusundan üretim derlemesini kullanan yerel önizlemeye taşındı. Panel parolası yerel sunucu açılırken yüklenir.
+- ESLint, üretim derlemesi ve TypeScript kontrolü başarılı.
+- npm run test:panel ayrı veritabanında giriş, yetki, ürün ve fotoğraf, taslak ve yayın, WhatsApp ve çıkışı doğruladı. Kur değişimi ve başarısız okuma sonrasında beş oturumlu panel isteğinde form işlemi aynı kaldı, HMR istemci kodu görülmedi ve düzenleme kaydedildi.
+- Katalog ve periyodik kur senaryoları, kur kesintisinden sonra toparlanma dahil yeniden geçti.
+- 3100 teslim adresinde yerel parola ve gerçek demo kataloğuyla on ardışık oturumlu HTTP isteği, form kararlılığı ve çıkış doğrulandı. Tarayıcı erişim aracı kullanılamadı.
+
+## Petrol mavisi vitrin
+
+- Üretim derlemesi, TypeScript ve ESLint başarılı.
+- Panelden test ürünü ve fotoğraf yayımlandı. Ürün, test kataloğunda kategori filtresiyle ve Türkçe aramayla bulundu. Boş sonuç ve geçersiz kategori doğrulandı.
+- Aynı testte ürünün kayıtlı demo fiyatı, mağaza adresi ve WhatsApp bağlantısındaki mağaza numarası ile ürün adresi doğrulandı. Mesaj gönderilmedi.
+- 3100 adresinde ana sayfa, sekiz optimize görsel, ürün detayı, panel ve iki tasarım önizlemesi yanıt verdi. Bilinmeyen ürün 404 döndü.
+- Açık zemin üzerinde petrol mavisi, soğuk gri ve metin rengi için hesaplanan kontrast oranları sırasıyla 9,76:1, 10,34:1 ve 7,17:1. Tarayıcı aracı erişilemediği için görsel ve dar ekran kontrolü yapılmadı.
