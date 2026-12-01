@@ -21,7 +21,7 @@
   <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>Vitrini aç</button></form>
   <p role="alert"></p><noscript>Vitrini açmak için JavaScript gerekir.</noscript>
 </main>
-<script type="application/json" id="kilit">{"root":"../../","page":"g/72bbe8eb9ed0fb0e8e25040f.bin","primary":{"full":"g/8de732f4c9e743f6021b1ff9.bin","mobile":"g/ab6673ccaa87151429bf5491.bin"},"salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
+<script type="application/json" id="kilit">{"root":"../../","page":"g/488c779544457d5b03dd63b5.bin","primary":{"full":"g/8de732f4c9e743f6021b1ff9.bin","mobile":"g/ab6673ccaa87151429bf5491.bin"},"salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
 <script>// Kilit ekranı. Parola doğruysa sayfanın şifreli hâlini açar ve kendisiyle değiştirir.
 (() => {
   const config = JSON.parse(document.getElementById("kilit").textContent);
@@ -62,25 +62,91 @@
     }
     return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, key, bytes.subarray(12));
   }
+  function demoImages(loadImage) {
+    const sources = new Map();
+    const pending = new WeakSet();
+
+    function source(path) {
+      if (!sources.has(path)) {
+        const image = loadImage(path).then((bytes) => new Promise((resolve, reject) => {
+          // A data URL stays usable in the document created by document.write.
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(new Blob([bytes], { type: "image/webp" }));
+        })).catch(() => {
+          sources.delete(path);
+          return null;
+        });
+        sources.set(path, image);
+      }
+      return sources.get(path);
+    }
+
+    async function show(image, path) {
+      const url = await source(path);
+      if (!url) return false;
+      image.src = url;
+      return true;
+    }
+
+    async function reveal(image, retry = true) {
+      if (pending.has(image) || image.hasAttribute("src")) return;
+      pending.add(image);
+      const { gizli, mobile: compact } = image.dataset;
+      const loaded = (mobile && compact && await show(image, compact)) || await show(image, gizli);
+      pending.delete(image);
+      if (!loaded && retry && image.isConnected) {
+        setTimeout(() => {
+          if (image.isConnected) void reveal(image, false);
+        }, 3000);
+      }
+    }
+
+    const nearby = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries, observer) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        void reveal(target);
+      }
+    }, { rootMargin: "240px 0px" }) : null;
+
+    function watch(scope) {
+      for (const image of scope.querySelectorAll("img[data-gizli]:not([src])")) {
+        if (nearby && !image.hasAttribute("data-critical")) nearby.observe(image);
+        else void reveal(image);
+      }
+    }
+
+    return { show, watch };
+  }
+
   async function unlock(raw) {
     const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
     const page = load(key, config.page, "high");
     const primary = config.primary?.[mobile ? "mobile" : "full"];
-    const image = primary && load(key, primary, "high").catch(() => null);
+    let image = primary && load(key, primary, "high").catch(() => null);
     const decrypted = await page;
     const unzipped = new Blob([decrypted]).stream().pipeThrough(new DecompressionStream("gzip"));
     const html = await new Response(unzipped).text();
     read(() => localStorage.setItem(storageKey, toText(raw)));
+    const images = demoImages(async (path) => {
+      if (path !== primary || !image) return load(key, path, path === primary ? "high" : "low");
+      const prefetched = image;
+      image = null;
+      const bytes = await prefetched;
+      if (!bytes) throw new Error("network");
+      return bytes;
+    });
+    window.watchImages = images.watch;
     window.lalDemo = {
-      mobile,
-      async load(path) {
-        return (path === primary && await image) || load(key, path, path === primary ? "high" : "low");
-      },
+      showImage: images.show,
       lock() { read(() => localStorage.removeItem(storageKey)); location.reload(); },
     };
     document.open();
     document.write(html);
     document.close();
+    images.watch(document);
   }
   async function attempt(password) {
     document.body.dataset.state = "busy";

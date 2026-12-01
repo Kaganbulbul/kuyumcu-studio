@@ -1,33 +1,7 @@
 // Şifreli görseller, kampanya şeridi, kart kareleri, galeri, çok satanlar ve sohbet.
 const demoRoot = document.querySelector("[data-root]").dataset.root;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const opened = new Map();
-
-function openImage(path) {
-  if (!opened.has(path)) {
-    opened.set(path, window.lalDemo.load(path).then((bytes) => URL.createObjectURL(new Blob([bytes], { type: "image/webp" }))));
-  }
-  return opened.get(path);
-}
-function showImage(image, path) {
-  return openImage(path).then((url) => { image.src = url; }, () => opened.delete(path));
-}
-function imagePath(image) {
-  return (window.lalDemo.mobile && image.dataset.mobile) || image.dataset.gizli;
-}
-const nearby = new IntersectionObserver((entries) => {
-  for (const { isIntersecting, target } of entries) {
-    if (!isIntersecting) continue;
-    nearby.unobserve(target);
-    // İndirilemeyen görsel yeniden izlemeye alınır, ekrandaysa tekrar denenir.
-    void showImage(target, imagePath(target)).then(() => target.getAttribute("src") || setTimeout(() => nearby.observe(target), 5000));
-  }
-}, { rootMargin: "240px 0px" });
-window.watchImages = (scope) => scope.querySelectorAll("img[data-gizli]:not([src]):not([data-critical])").forEach((image) => nearby.observe(image));
-document.querySelectorAll("img[data-critical]").forEach((image) => {
-  void showImage(image, imagePath(image)).then(() => image.getAttribute("src") || nearby.observe(image));
-});
-window.watchImages(document);
+const showImage = window.lalDemo.showImage;
 
 const campaign = document.querySelector(".campaign");
 if (campaign) {
