@@ -16,7 +16,8 @@ const nearby = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) {
     if (!isIntersecting) continue;
     nearby.unobserve(target);
-    void showImage(target, target.dataset.gizli);
+    // İndirilemeyen görsel yeniden izlemeye alınır, ekrandaysa tekrar denenir.
+    void showImage(target, target.dataset.gizli).then(() => target.getAttribute("src") || setTimeout(() => nearby.observe(target), 5000));
   }
 }, { rootMargin: "500px" });
 window.watchImages = (scope) => scope.querySelectorAll("img[data-gizli]").forEach((image) => nearby.observe(image));

@@ -71,7 +71,7 @@ npm run demo
 
 Komut, yerel paneldeki yayımlanmış ürünleri, fotoğrafları, kampanyayı ve mağaza bilgilerini okur, her sayfayı ve fotoğrafı AES-256-GCM ile şifreleyip `demo-korumali/` klasörüne yazar. Git'e yalnızca kilit ekranı ve şifreli dosyalar girer. `main` dalına gönderilince GitHub Action bunları yayımlar ve açık dosya bulursa yayını durdurur.
 
-Parola ilk çalıştırmada `.data/demo-parola` dosyasına yazılır, Git'e girmez. Müşteri `…/kuyumcu-studio/#anahtar=PAROLA` bağlantısıyla parola yazmadan girer. Bağlantının `#` sonrası sunucuya gönderilmez, tarayıcı girişi hatırlar ve alt bilgideki düğme demoyu kilitler. Şifreli dosyalar herkese açık olduğu için parola uzun tutulmalıdır. Parolayı değiştirmek için `.data/demo-parola` ve `.data/demo-tuz` dosyalarını silip komutu yeniden çalıştır. Eski bağlantıyı bilen kişi, Git geçmişindeki eski şifreli dosyaları açabilir.
+Parola ilk çalıştırmada `.data/demo-parola` dosyasına yazılır, Git'e girmez. Müşteri `…/kuyumcu-studio/#anahtar=PAROLA` bağlantısıyla parola yazmadan girer. Bağlantının `#` sonrası sunucuya gönderilmez, tarayıcı girişi hatırlar. Geniş ekranda alt bilgideki düğme demoyu kilitler, telefonda bu düğme gösterilmez. Şifreli dosyalar herkese açık olduğu için parola uzun tutulmalıdır. Parolayı değiştirmek için `.data/demo-parola` ve `.data/demo-tuz` dosyalarını silip komutu yeniden çalıştır. Eski bağlantıyı bilen kişi, Git geçmişindeki eski şifreli dosyaları açabilir.
 
 Demo fiyatları komutun çalıştığı andaki hâliyle kalır. Panel ve talep kaydı sunucu istediği için demoda yoktur. Sohbet ve WhatsApp düğmesi çalışır.
 

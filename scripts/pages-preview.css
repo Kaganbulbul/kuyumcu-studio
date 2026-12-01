@@ -56,12 +56,8 @@
     margin-bottom: 16px;
   }
 
-  .pagesDemo .filters {
-    gap: 8px;
-  }
-
-  .pagesDemo .productContent {
-    padding: 12px;
+  .pagesDemo .lockButton {
+    display: none;
   }
 
   .pagesDemo .contact {
@@ -142,10 +138,6 @@
   font-size: .88rem;
 }
 
-.pagesDemo .categoryImage img {
-  transform: none;
-}
-
-.pagesDemo .categoryImage, .pagesDemo .searchThumb {
+.pagesDemo .searchThumb {
   background: #fff;
 }

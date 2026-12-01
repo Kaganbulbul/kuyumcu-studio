@@ -13,10 +13,28 @@
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.trim().toLowerCase()), "PBKDF2", false, ["deriveBits"]);
     return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromText(config.salt), iterations: config.iterations }, base, 256);
   }
+  async function download(path, fresh) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    try {
+      const response = await fetch(config.root + path, { signal: controller.signal, cache: fresh ? "reload" : "default" });
+      if (!response.ok) throw new Error(String(response.status));
+      return new Uint8Array(await response.arrayBuffer());
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  // Mobil bağlantıda istekler kopabildiği için her dosya birkaç kez denenir.
   async function load(key, path) {
-    const response = await fetch(config.root + path);
-    if (!response.ok) throw new Error("network");
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    let bytes;
+    for (let attempt = 0; !bytes; attempt += 1) {
+      try {
+        bytes = await download(path, attempt > 0);
+      } catch {
+        if (attempt === 3) throw new Error("network");
+        await new Promise((resolve) => setTimeout(resolve, 600 * 2 ** attempt));
+      }
+    }
     return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, key, bytes.subarray(12));
   }
   async function unlock(raw) {
@@ -64,7 +82,8 @@
       try {
         return await unlock(fromText(saved));
       } catch (error) {
-        if (error.message !== "network") read(() => localStorage.removeItem(storageKey));
+        if (error.message === "network") status.textContent = "Sayfa yüklenemedi. Bağlantını kontrol edip sayfayı yenile.";
+        else read(() => localStorage.removeItem(storageKey));
       }
     }
     document.body.dataset.state = "locked";

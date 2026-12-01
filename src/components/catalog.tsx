@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { CatalogProduct } from "@/lib/catalog-store";
 import { catalogHref, matchesCatalogQuery } from "@/lib/catalog-filter";
-import { categoryTabs } from "@/lib/categories";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
 import { productWhatsApp } from "@/lib/whatsapp";
 import { productPhotoUrl } from "@/lib/photo-url";
+import { CategoryTabs } from "./category-tabs";
 import { ProductFrames } from "./product-frames";
 import { ProductImage } from "./product-image";
 import styles from "./storefront.module.css";
@@ -34,18 +34,12 @@ export function Catalog({ products, whatsapp, website, category, query }: Contac
             <button type="submit">Ara</button>
           </form>
         </div>
-        <nav className={styles.filters} aria-label="Koleksiyon kategorileri">
-          {categoryTabs.map((item) => (
-            <Link key={item} href={catalogHref(item, query)} aria-current={item === category ? "true" : undefined}>
-              {item || "Tümü"}
-            </Link>
-          ))}
-        </nav>
+        <CategoryTabs category={category} query={query} />
         <div className={styles.results}>
           <p>{visible.length} ürün{query && ` · “${query}”`}</p>
           {(category || query) && <Link href={catalogHref()}>Filtreleri temizle</Link>}
         </div>
-        {visible.length ? <ProductGrid products={visible} whatsapp={whatsapp} website={website} /> : (
+        {visible.length ? <ProductGrid key={`${category}/${query}`} products={visible} whatsapp={whatsapp} website={website} /> : (
           <div className={styles.empty}>
             <p>{query ? "Aramana uygun ürün bulunamadı." : "Bu kategoride henüz yayımlanmış ürün yok."}</p>
             {(category || query) && <Link href={catalogHref()}>Tüm ürünleri gör</Link>}

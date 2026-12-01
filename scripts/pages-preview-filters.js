@@ -6,6 +6,8 @@ const articles = [...document.querySelectorAll("article[data-category]")];
 function show(category) {
   for (const item of buttons) item.setAttribute("aria-pressed", String(item.dataset.filter === category));
   for (const article of articles) article.hidden = category !== "Tümü" && article.dataset.category !== category;
+  const active = buttons.find((item) => item.dataset.filter === category);
+  filters.scrollLeft = active.offsetLeft - (filters.clientWidth - active.offsetWidth) / 2;
   result.textContent = `${articles.filter((article) => !article.hidden).length} ürün gösteriliyor`;
 }
 
