@@ -17,6 +17,7 @@ Kod geliştirirken ayrı bir portta `npm run dev -- --port 3101` çalıştırıl
 npm run lint
 npm run build
 npm run test:panel
+npm run test:chat
 ```
 Üretim sunucusu: `npm run start -- --hostname 127.0.0.1 --port 3100`.
 
@@ -37,6 +38,18 @@ node --experimental-strip-types scripts/setup-panel.mts
 
 Yerel önizlemede [kuyumcu panelini](http://localhost:3100/panel) aç ve `.data/panel-password` içindeki parolayı kullan. Komut mevcut parolayı korur. Parola yeni oluşturulduysa önizlemeyi yeniden başlat. Panelde ürün, fotoğraf ve fiyat girdileri düzenlenebilir, ürün taslakta tutulabilir veya yayımlanabilir. Mağaza iletişimi bölümünde WhatsApp numarasını ülke koduyla, site adresini HTTPS ile gir. Site adresi eklenirse WhatsApp mesajına ürünün bağlantısı da eklenir.
 
+Panel bölümleri: Özet, Ürünler (arama, süzme, hızlı yayın, ürün başına 6 fotoğraf, silme), Çok satanlar (seçim ve sıra), Kampanya (üst şerit, tarih aralığı), Ana sayfa (giriş metni ve fotoğrafı), WhatsApp yanıtları, Mağaza bilgileri, Kur ve fiyat. Oturum açıkken vitrinin üstünde yönetim çubuğu görünür ve ürün sayfasından doğrudan düzenlemeye gider. Kampanya yalnızca duyurudur, fiyat hesabını değiştirmez.
+
+Sağ alttaki düğme panelde yazılan hazır yanıtları ve katalog fiyatlarını sitede gösterir, ad alıp WhatsApp mesajını hazırlar. Yanıtlar kurallıdır, yapay zekâ hizmeti kullanılmaz. WhatsApp içindeki otomatik yanıt bu kodda yoktur.
+
+### Yerel fotoğraf yükleme
+
+```sh
+node --experimental-strip-types scripts/import-photos.mts .data/photos
+```
+
+Dosya adı `ürün-kimliği-sıra.webp` biçimindedir. Klasördeki `urunler.json` ürün metinlerini de günceller. Müşteri görüşmesi için toplanan örnek fotoğraflar başka mağazalara aittir, `.data` içinde tutulur ve Git'e eklenmez. Adresleri `.data/photos/kaynaklar.json` dosyasındadır. Yayından önce mağazanın kendi fotoğraflarıyla değiştirilmelidir.
+
 Üretim çalıştırmasında panel girişi için en az 20 karakterli `KUYUMCU_ADMIN_PASSWORD` ortam değişkeni kullanılır. Üretimde web ve kur kontrolü aynı kalıcı SQLite dosyasını kullanmalıdır.
 
 ## Demo fiyatlarını güncelleme
@@ -50,14 +63,23 @@ Bu komut Ozan Döviz Has Altın Satış verisini bir kez okur ve demo fiyatları
 Tek uygulama seçimi [Next.js kurulum dokümanını](https://nextjs.org/docs/app/getting-started/installation) temel alır. Next.js + TypeScript tanıdık kalırken ayrı servis işletme ihtiyacını erteler.
 
 
-## GitHub Pages görsel demosu
+## Parola korumalı müşteri demosu
 
 ```sh
-node --experimental-strip-types scripts/build-pages-preview.mjs
+npm run demo
 ```
 
-Çıktı `out/pages-preview/` klasörüne yazılır. Bu demo örnek ürünleri, kategori filtresini ve ürün adını içeren WhatsApp bağlantılarını gösterir. GitHub Action, yayın sırasında yapılandırılan kur kaynağından temsili ürünlerin fiyatını hesaplar. Kaynak okunamazsa örnek fiyatlar gösterilir. Vitrin ürünlerin temsili ayar ve gram bilgisini gösterir. Kaynak adı ve ham kur, yayımlanan pakete dahil edilmez. Sayfa fiyatları yeni yayına kadar sabit gösterir. Kur okunduysa başlığın yanında yalnızca saat yazar. WhatsApp açılınca alıcıyı ziyaretçi seçer.
+Komut, yerel paneldeki yayımlanmış ürünleri, fotoğrafları, kampanyayı ve mağaza bilgilerini okur, her sayfayı ve fotoğrafı AES-256-GCM ile şifreleyip `demo-korumali/` klasörüne yazar. Git'e yalnızca kilit ekranı ve şifreli dosyalar girer. `main` dalına gönderilince GitHub Action bunları yayımlar ve açık dosya bulursa yayını durdurur.
 
-Demo görseli eklendiğinde veya değiştiğinde `node scripts/build-image-variants.mjs` çalıştır ve `public/tasarim/boyut/` çıktısını Git'e ekle.
+Parola ilk çalıştırmada `.data/demo-parola` dosyasına yazılır, Git'e girmez. Müşteri `…/kuyumcu-studio/#anahtar=PAROLA` bağlantısıyla parola yazmadan girer. Bağlantının `#` sonrası sunucuya gönderilmez, tarayıcı girişi hatırlar ve alt bilgideki düğme demoyu kilitler. Şifreli dosyalar herkese açık olduğu için parola uzun tutulmalıdır. Parolayı değiştirmek için `.data/demo-parola` ve `.data/demo-tuz` dosyalarını silip komutu yeniden çalıştır. Eski bağlantıyı bilen kişi, Git geçmişindeki eski şifreli dosyaları açabilir.
 
-İlk kurulumda depoda **Settings → Pages → Source → GitHub Actions** seç. Görsel demo dosyaları `main` dalına gönderildiğinde yayın otomatik güncellenir. **Actions → Görsel demo yayını → Run workflow** ile manuel yayın da başlatılabilir. Yayın adresi tamamlanan işin sayfasında görünür.
+Demo fiyatları komutun çalıştığı andaki hâliyle kalır. Panel ve talep kaydı sunucu istediği için demoda yoktur. Sohbet ve WhatsApp düğmesi çalışır.
+
+## WhatsApp talep bildirimi
+
+Sohbette “WhatsApp’ta gönder” düğmesine basılınca talep panele kaydedilir. Business Platform kuruluysa mağaza numarasına “… kişisine … bilgisi gönderildi” bildirimi gider. Ziyaretçinin kendi mesajı bundan bağımsız olarak WhatsApp'tan gelir.
+
+1. Meta geliştirici hesabında WhatsApp Business Platform uygulaması aç ve mağaza numarasından farklı bir gönderen numara ekle. WhatsApp'ta kullanılan bir numara silinmeden gönderen olarak kaydedilemez.
+2. Türkçe bir şablon onaylat. Örnek gövde: `Bilgi: {{1}} kişisine {{2}} bilgisi gönderildi.`
+3. `.env.local` dosyasına ekle ve sunucuyu yeniden başlat: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`, isteğe bağlı `WHATSAPP_TEMPLATE_LANGUAGE` (varsayılan `tr`).
+4. Panelde Talepler bölümünden deneme bildirimi gönder.

@@ -23,13 +23,13 @@ function renderResults() {
   }) : [];
   status.textContent = !words.length ? "Ürün adı veya çeşidi yaz."
     : found.length ? `${found.length} ürün bulundu` : "Aramana uygun ürün bulunamadı.";
-  list.replaceChildren(...found.map(({ id, name, category, specs, price }) => {
+  list.replaceChildren(...found.map(({ id, name, category, specs, price, image: photo }) => {
     const item = element("li");
     const link = element("a");
     link.href = `${root}urun/${id}/`;
     const thumb = element("span", "", "searchThumb");
     const image = element("img");
-    image.src = `${root}assets/${id}-240.webp`;
+    if (photo) image.dataset.gizli = photo;
     image.alt = "";
     thumb.append(image);
     const text = element("span");
@@ -38,6 +38,7 @@ function renderResults() {
     item.append(link);
     return item;
   }));
+  window.watchImages(list);
 }
 
 for (const button of document.querySelectorAll("[data-open]")) {

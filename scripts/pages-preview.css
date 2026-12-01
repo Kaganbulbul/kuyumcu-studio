@@ -9,13 +9,6 @@
   flex: none;
 }
 
-.pagesDemo .productImage img {
-  padding: 0;
-  object-fit: cover;
-  mix-blend-mode: normal;
-  transform: none;
-}
-
 .pagesDemo .productContent {
   flex: 1;
   overflow-wrap: anywhere;
@@ -147,4 +140,12 @@
   max-width: 320px;
   margin-top: 0;
   font-size: .88rem;
+}
+
+.pagesDemo .categoryImage img {
+  transform: none;
+}
+
+.pagesDemo .categoryImage, .pagesDemo .searchThumb {
+  background: #fff;
 }

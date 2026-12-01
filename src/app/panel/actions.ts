@@ -2,13 +2,33 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { saveCatalogProduct, saveShopSettings } from "@/lib/catalog-store";
+import {
+  changeBestSeller, deleteCatalogProduct, deleteRequest, deleteSiteImage, getShopSettings, getSiteContent, productPhotoLimit, saveCatalogProduct,
+  saveShopSettings, saveSiteContent, saveSiteImage, setProductPublished,
+} from "@/lib/catalog-store";
 import { categories } from "@/lib/categories";
 import { isPanelSignedIn, signInToPanel, signOutOfPanel } from "@/lib/panel-auth";
+import { photoByteLimit, prepareProductPhoto, prepareSiteImage } from "@/lib/photo-upload";
+import { notifyShop } from "@/lib/whatsapp-notify";
+import { assistantReplyLimit, campaignIcons, campaignMessageLimit, campaignTargets } from "@/lib/site-content";
 
 function text(form: FormData, name: string) {
   const field = form.get(name);
   return typeof field === "string" ? field.trim() : "";
+}
+
+function refreshStorefront() {
+  revalidatePath("/", "layout");
+}
+
+async function requirePanel() {
+  if (!(await isPanelSignedIn())) redirect("/panel");
+}
+
+function productId(form: FormData) {
+  const id = text(form, "id");
+  if (!/^[a-z0-9-]{1,64}$/.test(id)) redirect("/panel");
+  return id;
 }
 
 export async function login(form: FormData) {
@@ -36,7 +56,7 @@ function safeWebsite(value: string) {
 }
 
 export async function saveSettings(form: FormData) {
-  if (!(await isPanelSignedIn())) redirect("/panel");
+  await requirePanel();
   const whatsapp = text(form, "whatsapp").replace(/[+\s()-]/g, "");
   const address = text(form, "address");
   const website = safeWebsite(text(form, "website"));
@@ -47,30 +67,24 @@ export async function saveSettings(form: FormData) {
   if ((whatsapp && !/^[1-9]\d{7,14}$/.test(whatsapp)) || address.length > 300 || website === null ||
       (phone && !/^\+?[0-9 ()-]{7,20}$/.test(phone)) || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
       email.length > 120 || legalName.length > 200 || history.length > 1500) {
-    redirect("/panel?notice=settings-invalid#magaza");
+    redirect("/panel?bolum=magaza&notice=settings-invalid");
   }
   saveShopSettings({ whatsapp, address, website, phone, email, legalName, history });
-  revalidatePath("/");
-  revalidatePath("/urun/[id]", "page");
-  redirect("/panel?notice=settings-saved#magaza");
+  refreshStorefront();
+  redirect("/panel?bolum=magaza&notice=settings-saved");
 }
 
-async function readPhoto(form: FormData) {
-  const file = form.get("photo");
-  if (!(file instanceof File) || file.size === 0) return form.has("removePhoto") ? null : undefined;
-  if (file.size > 750_000) throw new Error("Fotoğraf boyutu");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const hex = Buffer.from(bytes.subarray(0, 12)).toString("hex");
-  if (hex.startsWith("ffd8ff")) return { bytes, type: "image/jpeg" as const };
-  if (hex.startsWith("89504e470d0a1a0a")) return { bytes, type: "image/png" as const };
-  if (hex.startsWith("52494646") && hex.slice(16, 24) === "57454250") {
-    return { bytes, type: "image/webp" as const };
-  }
-  throw new Error("Fotoğraf biçimi");
+async function readPhotos(form: FormData) {
+  const files = form.getAll("photos").filter((file): file is File => file instanceof File && file.size > 0);
+  if (files.length > productPhotoLimit || files.some((file) => file.size > photoByteLimit)) throw new RangeError("Fotoğraf");
+  const add = [];
+  for (const file of files) add.push(await prepareProductPhoto(new Uint8Array(await file.arrayBuffer())));
+  const cover = text(form, "cover");
+  return { add, remove: form.getAll("removePhoto").map(Number), cover: cover ? Number(cover) : null };
 }
 
 export async function saveProduct(form: FormData) {
-  if (!(await isPanelSignedIn())) redirect("/panel");
+  await requirePanel();
   const id = text(form, "id") || undefined;
   if (id && !/^[a-z0-9-]{1,64}$/.test(id)) redirect("/panel");
   const revision = Number(text(form, "revision"));
@@ -100,18 +114,128 @@ export async function saveProduct(form: FormData) {
     redirect(editor + "notice=pricing#urun-formu");
   }
 
-  let photo;
+  let savedId;
   try {
-    photo = await readPhoto(form);
+    savedId = saveCatalogProduct(id, revision, {
+      name, category, material, description, photos: await readPhotos(form), published: form.has("published"),
+      pricing: hasInputs ? { weightMilligrams, purityMillesimal, additionalMillesimal } : null,
+    });
   } catch {
     redirect(editor + "notice=photo#urun-formu");
   }
-  const savedId = saveCatalogProduct(id, revision, {
-    name, category, material, description, photo, published: form.has("published"),
-    pricing: hasInputs ? { weightMilligrams, purityMillesimal, additionalMillesimal } : null,
-  });
   if (!savedId) redirect(editor + "notice=conflict#urun-formu");
-  revalidatePath("/");
-  revalidatePath(`/urun/${savedId}`);
+  changeBestSeller(savedId, form.has("bestSeller") ? "add" : "remove");
+  refreshStorefront();
   redirect(`/panel?urun=${savedId}&notice=saved#urun-formu`);
+}
+
+export async function togglePublished(form: FormData) {
+  await requirePanel();
+  setProductPublished(productId(form), text(form, "published") === "1");
+  refreshStorefront();
+  redirect("/panel?bolum=urunler&notice=published");
+}
+
+export async function deleteProduct(form: FormData) {
+  await requirePanel();
+  deleteCatalogProduct(productId(form));
+  refreshStorefront();
+  redirect("/panel?bolum=urunler&notice=deleted");
+}
+
+export async function updateBestSeller(form: FormData) {
+  await requirePanel();
+  const change = text(form, "change");
+  if (change !== "add" && change !== "remove" && change !== "up" && change !== "down") redirect("/panel?bolum=cok-satanlar");
+  changeBestSeller(productId(form), change);
+  refreshStorefront();
+  redirect("/panel?bolum=cok-satanlar&notice=content-saved");
+}
+
+export async function saveBestSellers(form: FormData) {
+  await requirePanel();
+  const title = text(form, "title");
+  const note = text(form, "note");
+  if (!title || title.length > 60 || note.length > 160) redirect("/panel?bolum=cok-satanlar&notice=content-invalid");
+  saveSiteContent("bestSellers", { active: form.has("active"), title, note });
+  refreshStorefront();
+  redirect("/panel?bolum=cok-satanlar&notice=content-saved");
+}
+
+export async function saveCampaign(form: FormData) {
+  await requirePanel();
+  const messages = form.getAll("message").map((item) => String(item).trim()).filter(Boolean);
+  const target = text(form, "target");
+  const startsOn = text(form, "startsOn");
+  const endsOn = text(form, "endsOn");
+  const color = text(form, "color").toLowerCase();
+  const icon = text(form, "icon");
+  const active = form.has("active");
+  const validDay = (day: string) => !day || (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)));
+  if (messages.length > campaignMessageLimit || messages.some((item) => item.length > 120) ||
+      (active && messages.length === 0) || !campaignTargets.some((item) => item.value === target) ||
+      !/^#[0-9a-f]{6}$/.test(color) || (icon && !Object.hasOwn(campaignIcons, icon)) || !validDay(startsOn) || !validDay(endsOn) || (startsOn && endsOn && startsOn > endsOn)) {
+    redirect("/panel?bolum=kampanya&notice=campaign-invalid");
+  }
+  saveSiteContent("campaign", { active, messages, target, startsOn, endsOn, color, icon });
+  refreshStorefront();
+  redirect("/panel?bolum=kampanya&notice=content-saved");
+}
+
+export async function saveHero(form: FormData) {
+  await requirePanel();
+  const [kicker, title, emphasis, description, button] = ["kicker", "title", "emphasis", "description", "button"]
+    .map((name) => text(form, name));
+  if (!title || kicker.length > 60 || title.length > 60 || emphasis.length > 60 || description.length > 300 ||
+      !button || button.length > 40) {
+    redirect("/panel?bolum=vitrin&notice=content-invalid");
+  }
+  const previous = getSiteContent().hero.imageId;
+  let imageId = form.has("removeImage") ? null : previous;
+  const file = form.get("image");
+  if (file instanceof File && file.size > 0) {
+    try {
+      if (file.size > photoByteLimit) throw new RangeError("Fotoğraf boyutu");
+      imageId = saveSiteImage(await prepareSiteImage(new Uint8Array(await file.arrayBuffer())));
+    } catch {
+      redirect("/panel?bolum=vitrin&notice=photo");
+    }
+  }
+  saveSiteContent("hero", { kicker, title, emphasis, description, button, imageId });
+  if (previous !== null && previous !== imageId) deleteSiteImage(previous);
+  refreshStorefront();
+  redirect("/panel?bolum=vitrin&notice=content-saved");
+}
+
+export async function saveAssistant(form: FormData) {
+  await requirePanel();
+  const list = (name: string) => form.getAll(name).map((item) => String(item).trim());
+  const questions = list("question");
+  const keywords = list("keywords");
+  const answers = list("answer");
+  const replies = questions.map((question, index) => ({ question, keywords: keywords[index] ?? "", answer: answers[index] ?? "" }))
+    .filter((reply) => reply.question || reply.answer);
+  const greeting = text(form, "greeting");
+  const fallback = text(form, "fallback");
+  if (!greeting || greeting.length > 300 || !fallback || fallback.length > 300 || replies.length > assistantReplyLimit ||
+      replies.some((reply) => !reply.question || !reply.answer || reply.question.length > 80 ||
+        reply.keywords.length > 200 || reply.answer.length > 500)) {
+    redirect("/panel?bolum=whatsapp&notice=assistant-invalid");
+  }
+  saveSiteContent("assistant", { active: form.has("active"), greeting, replies, fallback });
+  refreshStorefront();
+  redirect("/panel?bolum=whatsapp&notice=content-saved");
+}
+
+export async function removeRequest(form: FormData) {
+  await requirePanel();
+  const id = Number(text(form, "id"));
+  if (Number.isSafeInteger(id)) deleteRequest(id);
+  redirect("/panel?bolum=talepler&notice=request-deleted");
+}
+
+export async function sendTestNotice() {
+  await requirePanel();
+  const status = await notifyShop(getShopSettings().whatsapp, "Deneme ziyaretçisi", "deneme ürünü");
+  redirect(`/panel?bolum=talepler&notice=notice-${status}`);
 }

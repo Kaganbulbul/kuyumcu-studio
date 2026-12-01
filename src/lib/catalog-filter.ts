@@ -17,10 +17,12 @@ export function catalogHref(category = "", query = "") {
   return `/${params.size ? `?${params}` : ""}#koleksiyon`;
 }
 
+// Ignore accents so "yuzuk" finds "Yüzük".
+export function foldText(value: string) {
+  return value.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
+}
+
 export function matchesCatalogQuery(fields: string[], query: string) {
-  // Ignore accents so "yuzuk" finds "Yüzük".
-  const compare = (value: string) => value.toLocaleLowerCase("tr-TR")
-    .normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
-  const text = compare(fields.join(" "));
-  return compare(query).split(/\s+/).every((word) => text.includes(word));
+  const text = foldText(fields.join(" "));
+  return foldText(query).split(/\s+/).every((word) => text.includes(word));
 }

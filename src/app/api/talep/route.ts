@@ -1,0 +1,46 @@
+import type { NextRequest } from "next/server";
+import { finishRequest, getCatalogProduct, getShopSettings, saveRequest } from "@/lib/catalog-store";
+import { anonymousName, readName } from "@/lib/chat-engine";
+import { notifyShop } from "@/lib/whatsapp-notify";
+
+const windowMs = 10 * 60 * 1000;
+const perVisitor = 5;
+const overall = 40;
+const recent: { visitor: string; at: number }[] = [];
+
+// Each request can message the store, so a flood is cut off here.
+function allowed(visitor: string) {
+  const now = Date.now();
+  while (recent.length && now - recent[0].at > windowMs) recent.shift();
+  if (recent.length >= overall || recent.filter((item) => item.visitor === visitor).length >= perVisitor) return false;
+  recent.push({ visitor, at: now });
+  return true;
+}
+
+export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get("host")) {
+    return new Response(null, { status: 403 });
+  }
+  const raw = await request.text();
+  if (raw.length > 500) return new Response(null, { status: 413 });
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  if (typeof body !== "object" || body === null || !("name" in body) || !("productId" in body) ||
+      typeof body.name !== "string" || typeof body.productId !== "string") {
+    return new Response(null, { status: 400 });
+  }
+  const name = body.name === anonymousName ? anonymousName : readName(body.name);
+  const product = getCatalogProduct(body.productId);
+  if (!name || !product) return new Response(null, { status: 400 });
+  if (!allowed(request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local")) {
+    return new Response(null, { status: 429 });
+  }
+  const id = saveRequest(name, product.id, product.name);
+  finishRequest(id, await notifyShop(getShopSettings().whatsapp, name, product.name));
+  return Response.json({ ok: true });
+}

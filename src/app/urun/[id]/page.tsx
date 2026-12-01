@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ProductGrid } from "@/components/catalog";
+import { ProductGallery } from "@/components/product-gallery";
 import { ProductImage } from "@/components/product-image";
 import { StorefrontFrame } from "@/components/storefront-frame";
 import styles from "@/components/storefront.module.css";
@@ -9,6 +10,7 @@ import { catalogHref } from "@/lib/catalog-filter";
 import { getCatalogProduct, getShopSettings, listCatalogProducts } from "@/lib/catalog-store";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
+import { productPhotoUrl } from "@/lib/photo-url";
 import { productWhatsApp } from "@/lib/whatsapp";
 
 export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
@@ -21,16 +23,24 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
   const { whatsapp, website } = settings;
   const contact = productWhatsApp(whatsapp, website, product.id, product.name);
   const specs = formatSpecs(product);
+  const price = product.priceKurus === null ? "Fiyat bilgisi için mağazaya danış." : formatPrice(product.priceKurus);
+  const photos = product.photoIds.map((photo) => ({
+    full: productPhotoUrl(product.id, photo), small: productPhotoUrl(product.id, photo, true),
+  }));
   const related = listCatalogProducts()
     .filter((item) => item.id !== product.id && item.category === product.category)
     .slice(0, 4);
 
   return (
-    <StorefrontFrame settings={settings}>
+    <StorefrontFrame settings={settings} productId={product.id}>
       <main id="icerik">
-        <section className={styles.productHero} aria-label={`${product.name} fotoğrafı`}>
-          <div className={styles.productBackdrop} aria-hidden="true"><ProductImage {...product} decorative /></div>
-          <div className={styles.productPhoto}><ProductImage {...product} large /></div>
+        <section className={`${styles.productHero} ${photos.length ? styles.productHeroPhotos : ""}`} aria-label={`${product.name} fotoğrafı`}>
+          {photos.length ? <ProductGallery name={product.name} photos={photos} /> : (
+            <>
+              <div className={styles.productBackdrop} aria-hidden="true"><ProductImage {...product} decorative /></div>
+              <div className={styles.productPhoto}><ProductImage {...product} large /></div>
+            </>
+          )}
           <a className={styles.scrollCue} href="#aciklama">
             Ürün açıklaması
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg>
@@ -47,7 +57,7 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
             {product.material && <p className={styles.detailMaterial}>{product.material}</p>}
             {specs && <p className={styles.detailSpecs}>{specs}</p>}
             <p className={styles.detailPrice}>
-              {product.priceKurus === null ? "Fiyat bilgisi için mağazaya danış." : formatPrice(product.priceKurus)}
+              {price}
             </p>
             {product.description && <p className={styles.detailDescription}>{product.description}</p>}
             {contact ? <a className={styles.primary} href={contact}>WhatsApp’tan sor</a> :

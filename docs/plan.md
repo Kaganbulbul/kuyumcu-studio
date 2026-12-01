@@ -9,6 +9,9 @@ Yerel kuyumculara, kendi ürünlerini yönetebilecekleri ve müşterileri WhatsA
 - Vitrin fiyatı 10 dakikada bir, eşik beklenmeden Ozan Döviz HAS ALTIN /TL satış kuruyla %3 hedefe çekilir. Böylece fiyat hedefe yalnızca eşiğin dip noktasından dönmez.
 - Kur 10 dakikadan sık okunursa aradaki okumalarda oran %2,5’in altına iner veya %3,5’in üstüne çıkarsa fiyat hemen %3 hedefe çekilir.
 - İş modeli tek seferlik site satışı ve ihtiyaç halinde bakım hizmetidir.
+- Vitrinde panelden yönetilen kampanya şeridi, çok satanlar bölümü, üstüne gelince değişen ürün kareleri ve sağ altta WhatsApp düğmesi bulunur.
+- Müşteri demosu parola korumalı yayımlanır.
+- Sohbet ürün talebi için ad alır, WhatsApp mesajını mağaza numarasına hazırlar ve talebi panele kaydeder.
 - Kullanıcı açık zemin, soğuk gri ve petrol mavisi kullanan A tasarımını ana vitrin için seçti.
 
 ## Mevcut durum
@@ -61,6 +64,10 @@ Kur kaynağının adı ve ek milyem müşteriye gösterilmez. Ayar ve gram göst
 | 1 gram altın | 24 ayar (995), 1 g | 0 | [idefix](https://www.idefix.com/1-gr-3-adet-24-ayar-kulce-altin-p-6337841) |
 
 Düğüm (22 ayar, 9 g) ve Denge (14 ayar, 2,5 g) mevcut temsili değerlerini korur, 300 ek milyemle fiyatlanır.
+
+### Açık kararlar: kampanya ve WhatsApp
+
+Kampanya şimdilik yalnızca duyurudur, fiyatı değiştirmez. Talep bildirimi için Business Platform hesabı ve gönderen numara açılmadı.
 
 ### Entegrasyondan önce açık kalanlar
 

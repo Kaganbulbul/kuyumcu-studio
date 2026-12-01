@@ -1,19 +1,21 @@
 import Image from "next/image";
 import { products as demoProducts, store } from "@/lib/catalog";
+import { productPhotoUrl } from "@/lib/photo-url";
 import styles from "./storefront.module.css";
 
-export function ProductImage({ id, name, category, hasPhoto, large, decorative }: {
+export function ProductImage({ id, name, category, photoIds, large, decorative }: {
   id: string;
   name: string;
   category: string;
-  hasPhoto: boolean;
+  photoIds: number[];
   large?: boolean;
   decorative?: boolean;
 }) {
   const hasDemoPhoto = store.demo && demoProducts.some((product) =>
     product.id === id && product.name === name && product.category === category,
   );
-  const src = hasPhoto ? `/urun-fotografi/${id}` : hasDemoPhoto ? `/tasarim/demo-urun/${id}.webp` : null;
+  const hasPhoto = photoIds.length > 0;
+  const src = hasPhoto ? productPhotoUrl(id, photoIds[0], !large) : hasDemoPhoto ? `/tasarim/demo-urun/${id}.webp` : null;
   if (!src && decorative) return null;
   if (!src) return <div className={styles.missingPhoto}>Fotoğraf hazırlanıyor</div>;
 

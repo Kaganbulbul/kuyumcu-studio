@@ -6,6 +6,7 @@ import { products } from "./catalog.ts";
 import { categories } from "./categories.ts";
 import { evaluatePrice } from "./pricing.ts";
 import { demoPricing } from "./demo-pricing.ts";
+import { defaultSiteContent, type SiteContent } from "./site-content.ts";
 
 // Prices return to the target this often, without waiting for the threshold band.
 const refreshIntervalMs = 10 * 60 * 1000;
@@ -15,6 +16,8 @@ const refreshToleranceMs = 30 * 1000;
 export type CatalogProduct = (typeof products)[number] & {
   priceKurus: number | null;
   hasPhoto: boolean;
+  photoIds: number[];
+  bestSellerRank: number | null;
   weightMilligrams: number | null;
   purityMillesimal: number | null;
 };
@@ -178,6 +181,45 @@ function withCatalog<T>(operation: (db: DatabaseSync) => T): T {
         db.exec("PRAGMA user_version = 8");
       });
     }
+    if (schemaVersion() === 8) {
+      transaction(db, () => {
+        if (schemaVersion() !== 8) return;
+        db.exec(`
+          CREATE TABLE product_photos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_id TEXT NOT NULL REFERENCES products(id),
+            position INTEGER NOT NULL,
+            full BLOB NOT NULL,
+            small BLOB NOT NULL,
+            type TEXT NOT NULL
+          ) STRICT;
+          CREATE INDEX product_photos_order ON product_photos (product_id, position);
+          INSERT INTO product_photos (product_id, position, full, small, type)
+            SELECT id, 0, photo, photo, photo_type FROM products WHERE photo IS NOT NULL AND photo_type IS NOT NULL;
+          UPDATE products SET photo = NULL, photo_type = NULL;
+          ALTER TABLE products ADD COLUMN best_seller_rank INTEGER;
+          CREATE TABLE site_content (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+          CREATE TABLE site_images (id INTEGER PRIMARY KEY AUTOINCREMENT, bytes BLOB NOT NULL, type TEXT NOT NULL) STRICT;
+          PRAGMA user_version = 9;
+        `);
+      });
+    }
+    if (schemaVersion() === 9) {
+      transaction(db, () => {
+        if (schemaVersion() !== 9) return;
+        db.exec(`
+          CREATE TABLE requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            product_id TEXT NOT NULL,
+            product_name TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            notice TEXT NOT NULL
+          ) STRICT;
+          PRAGMA user_version = 10;
+        `);
+      });
+    }
     return operation(db);
   } finally {
     db.close();
@@ -219,21 +261,33 @@ function addDemoCatalog(db: DatabaseSync) {
 }
 
 const publicProductFields = `id, name, category, material, description, price_kurus AS priceKurus,
-  photo IS NOT NULL AS hasPhoto, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal`;
+  (SELECT group_concat(photo.id ORDER BY photo.position) FROM product_photos AS photo WHERE photo.product_id = products.id) AS photoList,
+  best_seller_rank AS bestSellerRank, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal`;
+
+// SQLite rows have a null prototype. Client components need plain objects.
+function readProduct<T extends CatalogProduct>(row: Record<string, unknown>) {
+  const { photoList, ...fields } = row;
+  const photoIds = typeof photoList === "string" ? photoList.split(",").map(Number) : [];
+  return { ...fields, photoIds, hasPhoto: photoIds.length > 0 } as unknown as T;
+}
 
 export function listCatalogProducts() {
   return withCatalog((db) => {
     const rows = db.prepare(`SELECT ${publicProductFields} FROM products WHERE published = 1 ORDER BY rowid`).all();
-    // SQLite rows have a null prototype. Client components need plain objects.
-    const list = rows.map((row) => ({ ...row, hasPhoto: Boolean(row.hasPhoto) }) as CatalogProduct);
+    const list = rows.map((row) => readProduct<CatalogProduct>(row));
     return list.sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category));
   });
+}
+
+export function listBestSellers(products: CatalogProduct[]) {
+  return products.filter((product) => product.bestSellerRank !== null)
+    .sort((a, b) => Number(a.bestSellerRank) - Number(b.bestSellerRank));
 }
 
 export function getCatalogProduct(id: string) {
   return withCatalog((db) => {
     const row = db.prepare(`SELECT ${publicProductFields} FROM products WHERE id = ? AND published = 1`).get(id);
-    return row ? { ...row, hasPhoto: Boolean(row.hasPhoto) } as CatalogProduct : undefined;
+    return row ? readProduct<CatalogProduct>(row) : undefined;
   });
 }
 
@@ -303,11 +357,18 @@ export type AdminProduct = CatalogProduct & {
 };
 
 export function listAdminProducts() {
-  return withCatalog((db) => db.prepare(`SELECT ${adminProductFields} FROM products ORDER BY rowid`).all() as unknown as AdminProduct[]);
+  return withCatalog((db) => db.prepare(`SELECT ${adminProductFields} FROM products ORDER BY rowid`).all()
+    .map((row) => readProduct<AdminProduct>(row))
+    .sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category)));
 }
 
 export function getAdminProduct(id: string) {
-  return withCatalog((db) => db.prepare(`SELECT ${adminProductFields} FROM products WHERE id = ?`).get(id) as AdminProduct | undefined);
+  return withCatalog((db) => readAdminProduct(db, id));
+}
+
+function readAdminProduct(db: DatabaseSync, id: string) {
+  const row = db.prepare(`SELECT ${adminProductFields} FROM products WHERE id = ?`).get(id);
+  return row ? readProduct<AdminProduct>(row) : undefined;
 }
 
 export type ShopSettings = {
@@ -344,7 +405,9 @@ export function saveShopSettings(settings: ShopSettings) {
   ));
 }
 
-type Photo = { bytes: Uint8Array; type: "image/jpeg" | "image/png" | "image/webp" };
+export const productPhotoLimit = 6;
+export type UploadedPhoto = { full: Uint8Array; small: Uint8Array; type: "image/webp" };
+type StoredImage = { bytes: Uint8Array; type: string };
 type ProductChanges = {
   name: string;
   category: string;
@@ -352,12 +415,12 @@ type ProductChanges = {
   description: string;
   published: boolean;
   pricing: Pick<PriceRow, "weightMilligrams" | "purityMillesimal" | "additionalMillesimal"> | null;
-  photo?: Photo | null;
+  photos?: { add: UploadedPhoto[]; remove: number[]; cover: number | null };
 };
 
 export function saveCatalogProduct(id: string | undefined, revision: number, changes: ProductChanges) {
   return withCatalog((db) => transaction(db, () => {
-    const previous = id ? db.prepare(`SELECT ${adminProductFields} FROM products WHERE id = ?`).get(id) as AdminProduct | undefined : undefined;
+    const previous = id ? readAdminProduct(db, id) : undefined;
     if (id && (!previous || previous.revision !== revision)) return undefined;
 
     const { pricing } = changes;
@@ -383,11 +446,7 @@ export function saveCatalogProduct(id: string | undefined, revision: number, cha
       pricing?.weightMilligrams ?? null, pricing?.purityMillesimal ?? null,
       pricing?.additionalMillesimal ?? null, price, productId,
     );
-    if (changes.photo !== undefined) {
-      db.prepare("UPDATE products SET photo = ?, photo_type = ? WHERE id = ?").run(
-        changes.photo?.bytes ?? null, changes.photo?.type ?? null, productId,
-      );
-    }
+    if (changes.photos) saveProductPhotos(db, productId, previous?.photoIds ?? [], changes.photos);
     if (quote && price !== null && price !== (previous?.priceKurus ?? null)) {
       db.prepare(`
         INSERT INTO price_history (product_id, previous_price_kurus, price_kurus, rate_kurus, observed_at, reason)
@@ -398,11 +457,140 @@ export function saveCatalogProduct(id: string | undefined, revision: number, cha
   }));
 }
 
-export function getProductPhoto(id: string, includeDraft: boolean) {
+function saveProductPhotos(db: DatabaseSync, productId: string, current: number[], changes: NonNullable<ProductChanges["photos"]>) {
+  const kept = current.filter((id) => !changes.remove.includes(id));
+  if (kept.length + changes.add.length > productPhotoLimit) throw new RangeError("Fotoğraf sayısı");
+  const remove = db.prepare("DELETE FROM product_photos WHERE id = ? AND product_id = ?");
+  for (const id of current) if (!kept.includes(id)) remove.run(id, productId);
+  const insert = db.prepare("INSERT INTO product_photos (product_id, position, full, small, type) VALUES (?, 0, ?, ?, ?)");
+  const added = changes.add.map((photo) => Number(insert.run(productId, photo.full, photo.small, photo.type).lastInsertRowid));
+  const order = [...kept, ...added];
+  if (changes.cover !== null && order.includes(changes.cover)) {
+    order.splice(order.indexOf(changes.cover), 1);
+    order.unshift(changes.cover);
+  }
+  const place = db.prepare("UPDATE product_photos SET position = ? WHERE id = ?");
+  order.forEach((id, position) => place.run(position, id));
+}
+
+export function getProductPhoto(id: string, { photoId, small, includeDraft }: {
+  photoId: number | null; small: boolean; includeDraft: boolean;
+}) {
   return withCatalog((db) => db.prepare(`
-    SELECT photo AS bytes, photo_type AS type FROM products
-    WHERE id = ? AND photo IS NOT NULL AND (published = 1 OR ? = 1)
-  `).get(id, Number(includeDraft)) as Photo | undefined);
+    SELECT ${small ? "photo.small" : "photo.full"} AS bytes, photo.type, products.published
+    FROM product_photos AS photo JOIN products ON products.id = photo.product_id
+    WHERE products.id = ? AND (? IS NULL OR photo.id = ?) AND (products.published = 1 OR ? = 1)
+    ORDER BY photo.position LIMIT 1
+  `).get(id, photoId, photoId, Number(includeDraft)) as StoredImage & { published: number } | undefined);
+}
+
+export function setProductPublished(id: string, published: boolean) {
+  withCatalog((db) => db.prepare("UPDATE products SET published = ?, revision = revision + 1 WHERE id = ?").run(Number(published), id));
+}
+
+export function deleteCatalogProduct(id: string) {
+  withCatalog((db) => transaction(db, () => {
+    db.prepare("DELETE FROM product_photos WHERE product_id = ?").run(id);
+    db.prepare("DELETE FROM price_history WHERE product_id = ?").run(id);
+    db.prepare("DELETE FROM products WHERE id = ?").run(id);
+  }));
+}
+
+function writeBestSellers(db: DatabaseSync, ids: string[]) {
+  db.prepare("UPDATE products SET best_seller_rank = NULL").run();
+  const rank = db.prepare("UPDATE products SET best_seller_rank = ? WHERE id = ?");
+  ids.forEach((id, index) => rank.run(index, id));
+}
+
+export function changeBestSeller(id: string, change: "add" | "remove" | "up" | "down") {
+  withCatalog((db) => transaction(db, () => {
+    const ids = (db.prepare("SELECT id FROM products WHERE best_seller_rank IS NOT NULL ORDER BY best_seller_rank").all() as { id: string }[])
+      .map((row) => row.id);
+    const at = ids.indexOf(id);
+    if (change === "add" && at < 0) ids.push(id);
+    else if (at < 0) return;
+    else if (change === "remove") ids.splice(at, 1);
+    else if (change === "up" || change === "down") {
+      const to = Math.min(ids.length - 1, Math.max(0, at + (change === "up" ? -1 : 1)));
+      ids.splice(at, 1);
+      ids.splice(to, 0, id);
+    }
+    writeBestSellers(db, ids);
+  }));
+}
+
+export function getSiteContent(): SiteContent {
+  return withCatalog((db) => {
+    const rows = db.prepare("SELECT key, value FROM site_content").all() as { key: string; value: string }[];
+    const saved = Object.fromEntries(rows.map((row) => [row.key, JSON.parse(row.value)]));
+    const section = <K extends keyof SiteContent>(key: K): SiteContent[K] => ({ ...defaultSiteContent[key], ...saved[key] });
+    return {
+      campaign: section("campaign"), hero: section("hero"),
+      bestSellers: section("bestSellers"), assistant: section("assistant"),
+    };
+  });
+}
+
+export function saveSiteContent<K extends keyof SiteContent>(key: K, value: SiteContent[K]) {
+  withCatalog((db) => db.prepare(`
+    INSERT INTO site_content (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value
+  `).run(key, JSON.stringify(value)));
+}
+
+export function saveSiteImage(image: StoredImage) {
+  return withCatalog((db) => Number(
+    db.prepare("INSERT INTO site_images (bytes, type) VALUES (?, ?)").run(image.bytes, image.type).lastInsertRowid,
+  ));
+}
+
+export function deleteSiteImage(id: number) {
+  withCatalog((db) => db.prepare("DELETE FROM site_images WHERE id = ?").run(id));
+}
+
+export function getSiteImage(id: number) {
+  return withCatalog((db) => db.prepare("SELECT bytes, type FROM site_images WHERE id = ?").get(id) as StoredImage | undefined);
+}
+
+const requestDays = 30;
+
+function dropOldRequests(db: DatabaseSync) {
+  db.prepare("DELETE FROM requests WHERE created_at < ?").run(new Date(Date.now() - requestDays * 86_400_000).toISOString());
+}
+
+export function saveRequest(name: string, productId: string, productName: string) {
+  return withCatalog((db) => {
+    dropOldRequests(db);
+    return Number(db.prepare("INSERT INTO requests (name, product_id, product_name, created_at, notice) VALUES (?, ?, ?, ?, 'pending')")
+      .run(name, productId, productName, new Date().toISOString()).lastInsertRowid);
+  });
+}
+
+export function finishRequest(id: number, notice: string) {
+  withCatalog((db) => db.prepare("UPDATE requests SET notice = ? WHERE id = ?").run(notice, id));
+}
+
+export type ProductRequest = { id: number; name: string; productId: string; productName: string; createdAt: string; notice: string };
+
+export function listRequests() {
+  return withCatalog((db) => {
+    dropOldRequests(db);
+    return db.prepare(`
+      SELECT id, name, product_id AS productId, product_name AS productName, created_at AS createdAt, notice
+      FROM requests ORDER BY id DESC
+    `).all() as ProductRequest[];
+  });
+}
+
+export function deleteRequest(id: number) {
+  withCatalog((db) => db.prepare("DELETE FROM requests WHERE id = ?").run(id));
+}
+
+export function listPriceChanges(limit: number) {
+  return withCatalog((db) => db.prepare(`
+    SELECT price_history.id, products.name, previous_price_kurus AS previousKurus, price_history.price_kurus AS priceKurus,
+      observed_at AS observedAt, reason
+    FROM price_history JOIN products ON products.id = price_history.product_id ORDER BY price_history.id DESC LIMIT ?
+  `).all(limit) as { id: number; name: string; previousKurus: number | null; priceKurus: number; observedAt: string; reason: string }[]);
 }
 
 export function savePanelSession(tokenHash: string, expiresAt: number) {

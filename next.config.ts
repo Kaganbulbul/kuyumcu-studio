@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
     inlineCss: true,
     // Fully prefetched product pages carry prices, so reuse them only briefly.
     staleTimes: { static: 30 },
+    // Panel photo uploads: several phone photos at once.
+    serverActions: { bodySizeLimit: "30mb" },
   },
 };
 

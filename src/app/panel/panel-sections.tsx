@@ -1,0 +1,295 @@
+import Image from "next/image";
+import Link from "next/link";
+import { shopNotice } from "@/lib/chat-engine";
+import { isNoticeConfigured } from "@/lib/whatsapp-notify";
+import { listPriceChanges, listRequests, type AdminProduct, type ShopSettings } from "@/lib/catalog-store";
+import { formatPrice } from "@/lib/format-price";
+import {
+  assistantReplyLimit, campaignIcons, campaignMessageLimit, campaignTargets, isCampaignLive,
+  type AssistantContent, type BestSellerContent, type Campaign, type HeroContent, type SiteContent,
+} from "@/lib/site-content";
+import { saveAssistant, saveBestSellers, saveCampaign, removeRequest, saveHero, saveSettings, sendTestNotice, updateBestSeller } from "./actions";
+import { CampaignPreview, SubmitButton } from "./panel-controls";
+import { Thumb } from "./panel-products";
+import styles from "./panel.module.css";
+
+export const istanbulTime = new Intl.DateTimeFormat("tr-TR", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul",
+});
+
+export function OverviewSection({ products, settings, content }: { products: AdminProduct[]; settings: ShopSettings; content: SiteContent }) {
+  const published = products.filter((product) => product.published);
+  const todo = [
+    !settings.whatsapp && { text: "WhatsApp numarası ekle", href: "/panel?bolum=magaza" },
+    !settings.address && { text: "Mağaza adresini ekle", href: "/panel?bolum=magaza" },
+    !settings.phone && { text: "Telefon numarası ekle", href: "/panel?bolum=magaza" },
+    !settings.legalName && { text: "KVKK için ticari unvanı ekle", href: "/panel?bolum=magaza" },
+    !settings.history && { text: "Mağaza tarihçesini yaz", href: "/panel?bolum=magaza" },
+    !products.some((product) => product.bestSellerRank !== null) && { text: "Çok satanları seç", href: "/panel?bolum=cok-satanlar" },
+    published.some((product) => !product.hasPhoto) && { text: "Fotoğrafı olmayan ürünleri tamamla", href: "/panel?bolum=urunler&durum=fotografsiz" },
+    published.some((product) => product.priceKurus === null) && { text: "Fiyatı olmayan ürünleri tamamla", href: "/panel?bolum=urunler&durum=fiyatsiz" },
+  ].filter((item) => item !== false);
+
+  return (
+    <>
+      <section className={styles.card} aria-labelledby="overview-title">
+        <h2 id="overview-title">Özet</h2>
+        <dl className={styles.facts}>
+          <div><dt>Yayındaki ürün</dt><dd>{published.length}</dd></div>
+          <div><dt>Taslak</dt><dd>{products.length - published.length}</dd></div>
+          <div><dt>Çok satan</dt><dd>{products.filter((product) => product.bestSellerRank !== null).length}</dd></div>
+          <div><dt>Kampanya</dt><dd>{isCampaignLive(content.campaign) ? "Yayında" : "Kapalı"}</dd></div>
+        </dl>
+      </section>
+      <section className={styles.card}>
+        <h2>Sık kullanılanlar</h2>
+        <div className={styles.quick}>
+          <Link href="/panel?urun=yeni">Ürün ekle</Link>
+          <Link href="/panel?bolum=kampanya">Kampanya yaz</Link>
+          <Link href="/panel?bolum=cok-satanlar">Çok satanları sırala</Link>
+          <Link href="/panel?bolum=vitrin">Ana sayfa metni</Link>
+          <Link href="/panel?bolum=whatsapp">Hazır yanıtlar</Link>
+          <Link href="/kvkk">KVKK metnini gör</Link>
+        </div>
+      </section>
+      {todo.length > 0 && (
+        <section className={styles.card}>
+          <h2>Eksikler</h2>
+          <ul className={styles.links}>{todo.map((item) => <li key={item.text}><Link href={item.href}>{item.text}</Link></li>)}</ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+export function BestSellersSection({ products, content }: { products: AdminProduct[]; content: BestSellerContent }) {
+  const chosen = products.filter((product) => product.bestSellerRank !== null)
+    .sort((a, b) => Number(a.bestSellerRank) - Number(b.bestSellerRank));
+  const others = products.filter((product) => product.bestSellerRank === null);
+  const change = (product: AdminProduct, value: string, text: string, disabled = false) => (
+    <form action={updateBestSeller}>
+      <input type="hidden" name="id" value={product.id} /><input type="hidden" name="change" value={value} />
+      {!disabled && <SubmitButton className={styles.secondary} label={`${product.name}: ${text}`}>{text}</SubmitButton>}
+    </form>
+  );
+  return (
+    <>
+      <section className={styles.card}>
+        <h2>Çok satanlar</h2>
+        <form action={saveBestSellers} className={styles.form}>
+          <label className={styles.check}><input name="active" type="checkbox" defaultChecked={content.active} />Ana sayfada göster</label>
+          <label>Bölüm başlığı<input name="title" defaultValue={content.title} required maxLength={60} /></label>
+          <label>Kısa not<input name="note" defaultValue={content.note} maxLength={160} /></label>
+          <SubmitButton>Bölümü kaydet</SubmitButton>
+        </form>
+      </section>
+      <section className={styles.card}>
+        <h2>Sıralama</h2>
+        {chosen.length === 0 && <p className={styles.hint}>Henüz ürün seçilmedi. Seçilmediği sürece bölüm vitrinde görünmez.</p>}
+        <ol className={styles.list}>
+          {chosen.map((product, index) => (
+            <li key={product.id}>
+              <Thumb product={product} />
+              <div className={styles.listText}><strong>{index + 1}. {product.name}</strong><p>{product.category}{!product.published && " · Taslak, vitrinde görünmez"}</p></div>
+              <div className={styles.rowActions}>
+                {change(product, "up", "Yukarı", index === 0)}
+                {change(product, "down", "Aşağı", index === chosen.length - 1)}
+                {change(product, "remove", "Çıkar")}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+      {others.length > 0 && (
+        <section className={styles.card}>
+          <h2>Ürün ekle</h2>
+          <form action={updateBestSeller} className={styles.form}>
+            <input type="hidden" name="change" value="add" />
+            <label>Ürün<select name="id" required defaultValue="">
+              <option value="" disabled>Ürün seçin</option>
+              {others.map((product) => <option key={product.id} value={product.id}>{product.name} · {product.category}</option>)}
+            </select></label>
+            <SubmitButton>Çok satanlara ekle</SubmitButton>
+          </form>
+        </section>
+      )}
+    </>
+  );
+}
+
+export function CampaignSection({ campaign }: { campaign: Campaign }) {
+  const live = isCampaignLive(campaign);
+  return (
+    <section className={styles.card}>
+      <div className={styles.cardTop}><h2>Kampanya şeridi</h2><p className={styles.badges}><span data-on={live ? "" : undefined}>{live ? "Şu an yayında" : "Şu an kapalı"}</span></p></div>
+      <p className={styles.hint}>Her sayfanın en üstünde görünür. Birden çok duyuru sırayla döner. Yalnızca duyuru metnidir, ürün fiyatlarını değiştirmez.</p>
+      <CampaignPreview initial={campaign}>
+        <form action={saveCampaign} className={styles.form}>
+          <label className={styles.check}><input name="active" type="checkbox" defaultChecked={campaign.active} />Kampanyayı yayımla</label>
+          {Array.from({ length: campaignMessageLimit }, (_, index) => (
+            <label key={index}>{index + 1}. duyuru<input name="message" defaultValue={campaign.messages[index] ?? ""} maxLength={120} /></label>
+          ))}
+          <div className={styles.columns}>
+            <label>Şerit rengi<input name="color" type="color" defaultValue={campaign.color} /></label>
+            <label>Simge<select name="icon" defaultValue={campaign.icon}>
+              <option value="">Simge yok</option>
+              {Object.entries(campaignIcons).map(([value, icon]) => <option key={value} value={value}>{icon.label}</option>)}
+            </select></label>
+          </div>
+          <label>Tıklanınca açılacak yer<select name="target" defaultValue={campaign.target}>
+            {campaignTargets.map((target) => <option key={target.value} value={target.value}>{target.label}</option>)}
+          </select></label>
+          <div className={styles.columns}>
+            <label>Başlangıç<input name="startsOn" type="date" defaultValue={campaign.startsOn} /></label>
+            <label>Son gün<input name="endsOn" type="date" defaultValue={campaign.endsOn} /></label>
+          </div>
+          <p className={styles.hint}>Tarih boşsa kampanya sen kapatana kadar kalır. Son gün dahildir.</p>
+          <SubmitButton>Kampanyayı kaydet</SubmitButton>
+        </form>
+      </CampaignPreview>
+    </section>
+  );
+}
+
+export function HeroSection({ hero }: { hero: HeroContent }) {
+  return (
+    <section className={styles.card}>
+      <h2>Ana sayfa girişi</h2>
+      <form action={saveHero} className={styles.form}>
+        <label>Üst yazı<input name="kicker" defaultValue={hero.kicker} maxLength={60} /></label>
+        <div className={styles.columns}>
+          <label>Başlık<input name="title" defaultValue={hero.title} required maxLength={60} /></label>
+          <label>Vurgulu satır<input name="emphasis" defaultValue={hero.emphasis} maxLength={60} /></label>
+        </div>
+        <label>Açıklama<textarea name="description" defaultValue={hero.description} rows={3} maxLength={300} /></label>
+        <label>Düğme yazısı<input name="button" defaultValue={hero.button} required maxLength={40} /></label>
+        <fieldset>
+          <legend>Büyük fotoğraf</legend>
+          <Image unoptimized className={styles.heroImage} src={hero.imageId === null ? "/tasarim/petrol.webp" : `/vitrin-gorseli/${hero.imageId}`} alt="Ana sayfadaki büyük fotoğraf" width={300} height={200} />
+          <label>Yeni fotoğraf<input name="image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+          <p className={styles.hint}>Yatay fotoğraf seçin. En fazla 8 MB.</p>
+          {hero.imageId !== null && <label className={styles.check}><input name="removeImage" type="checkbox" />İlk fotoğrafa dön</label>}
+        </fieldset>
+        <SubmitButton>Ana sayfayı kaydet</SubmitButton>
+      </form>
+    </section>
+  );
+}
+
+export function AssistantSection({ assistant, whatsapp }: { assistant: AssistantContent; whatsapp: string }) {
+  return (
+    <section className={styles.card}>
+      <h2>WhatsApp düğmesi ve hazır yanıtlar</h2>
+      <p className={styles.hint}>Sağ alttaki düğme her vitrin sayfasında durur. Aşağıdaki yanıtlar sitede anında verilir. Ürün adı yazan ziyaretçiye katalogdan fiyat gösterilir. Numara: {whatsapp ? `+${whatsapp}` : "henüz eklenmedi"}. <Link href="/panel?bolum=magaza">Numarayı düzenle</Link></p>
+      <form action={saveAssistant} className={styles.form}>
+        <label className={styles.check}><input name="active" type="checkbox" defaultChecked={assistant.active} />Düğmeyi göster</label>
+        <label>Karşılama<textarea name="greeting" defaultValue={assistant.greeting} rows={2} required maxLength={300} /></label>
+        {Array.from({ length: assistantReplyLimit }, (_, index) => {
+          const reply = assistant.replies[index];
+          return (
+            <fieldset key={index}>
+              <legend>{index + 1}. hazır yanıt</legend>
+              <div className={styles.columns}>
+                <label>Soru<input name="question" defaultValue={reply?.question} maxLength={80} /></label>
+                <label>Anahtar kelimeler<input name="keywords" defaultValue={reply?.keywords} maxLength={200} placeholder="stok, var mı" /></label>
+              </div>
+              <label>Yanıt<textarea name="answer" defaultValue={reply?.answer} rows={2} maxLength={500} /></label>
+            </fieldset>
+          );
+        })}
+        <p className={styles.hint}>Yanıta {"{adres}"} veya {"{telefon}"} yazarsan mağaza bilgisi otomatik gelir. Boş bırakılan soru gösterilmez.</p>
+        <label>Yanıt bulunamazsa<textarea name="fallback" defaultValue={assistant.fallback} rows={2} required maxLength={300} /></label>
+        <SubmitButton>Yanıtları kaydet</SubmitButton>
+      </form>
+    </section>
+  );
+}
+
+export function ShopSection({ settings }: { settings: ShopSettings }) {
+  return (
+    <section className={styles.card} id="magaza">
+      <h2>Mağaza bilgileri</h2>
+      <form action={saveSettings} className={styles.form}>
+        <div className={styles.columns}>
+          <label>WhatsApp numarası<input name="whatsapp" type="tel" defaultValue={settings.whatsapp} placeholder="+90 5…" maxLength={25} /></label>
+          <label>Telefon<input name="phone" type="tel" defaultValue={settings.phone} maxLength={20} /></label>
+          <label>E-posta<input name="email" type="email" defaultValue={settings.email} maxLength={120} /></label>
+        </div>
+        <label>Ticari unvan<input name="legalName" defaultValue={settings.legalName} maxLength={200} aria-describedby="legal-name-help" /></label>
+        <p id="legal-name-help" className={styles.hint}>KVKK aydınlatma metninde veri sorumlusu olarak görünür.</p>
+        <label>Mağaza tarihçesi<textarea name="history" defaultValue={settings.history} rows={4} maxLength={1500} /></label>
+        <label>Mağaza adresi<textarea name="address" defaultValue={settings.address} rows={2} maxLength={300} /></label>
+        <label>Web sitesi adresi<input name="website" type="url" defaultValue={settings.website} placeholder="https://…" aria-describedby="site-address-help" /></label>
+        <p id="site-address-help" className={styles.hint}>Site adresi girildiğinde WhatsApp mesajına ürün bağlantısı eklenir.</p>
+        <SubmitButton>Bilgileri kaydet</SubmitButton>
+      </form>
+    </section>
+  );
+}
+
+const noticeLabels: Record<string, string> = {
+  sent: "WhatsApp bildirimi iletildi", failed: "Bildirim gönderilemedi", off: "Bildirim kurulmadı", pending: "Bildirim bekliyor",
+};
+
+export function RequestsSection({ whatsapp }: { whatsapp: string }) {
+  const requests = listRequests();
+  const ready = isNoticeConfigured() && Boolean(whatsapp);
+  return (
+    <>
+      <section className={styles.card}>
+        <div className={styles.cardTop}><h2>Talepler</h2><p className={styles.badges}><span data-on={ready ? "" : undefined}>{ready ? "WhatsApp bildirimi açık" : "WhatsApp bildirimi kapalı"}</span></p></div>
+        <p className={styles.hint}>Sohbette “WhatsApp’ta gönder” düğmesine basan ziyaretçiler. Ziyaretçi WhatsApp’ta gönderimi tamamlamamış olabilir. Kayıtlar 30 gün sonra silinir.</p>
+        {requests.length === 0 && <p className={styles.hint}>Henüz talep yok.</p>}
+        <ul className={styles.list}>
+          {requests.map((request) => (
+            <li key={request.id} className={styles.plainRow}>
+              <div className={styles.listText}>
+                <strong>{shopNotice(request.name, request.productName)}</strong>
+                <p>{istanbulTime.format(new Date(request.createdAt))} · {noticeLabels[request.notice] ?? request.notice}</p>
+              </div>
+              <div className={styles.rowActions}>
+                <form action={removeRequest}><input type="hidden" name="id" value={request.id} /><SubmitButton className={styles.secondary} label={`${request.name} talebini sil`}>Sil</SubmitButton></form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className={styles.card}>
+        <h2>WhatsApp bildirimi</h2>
+        <p className={styles.hint}>{ready ? `Her talepte +${whatsapp} numarasına bildirim gider.` : "Bildirim için WhatsApp Business Platform hesabı, gönderen olarak ayrı bir numara ve onaylı bir şablon gerekir. Kurulum adımları README dosyasındadır."}</p>
+        <form action={sendTestNotice} className={styles.form}><SubmitButton className={styles.secondary}>Deneme bildirimi gönder</SubmitButton></form>
+      </section>
+    </>
+  );
+}
+
+const reasons: Record<string, string> = {
+  initialize: "İlk fiyat", refresh: "10 dakikalık yenileme", increase: "Kur yükseldi", decrease: "Kur düştü", panel: "Panelden",
+};
+
+export function PriceSection() {
+  const changes = listPriceChanges(40);
+  return (
+    <section className={styles.card}>
+      <h2>Son fiyat değişiklikleri</h2>
+      {changes.length === 0 ? <p className={styles.hint}>Henüz fiyat değişikliği yok.</p> : (
+        <div className={styles.tableWrap} tabIndex={0} role="group" aria-label="Fiyat değişiklikleri tablosu">
+          <table>
+            <thead><tr><th>Ürün</th><th>Önceki</th><th>Yeni</th><th>Neden</th><th>Zaman</th></tr></thead>
+            <tbody>
+              {changes.map((change) => (
+                <tr key={change.id}>
+                  <td>{change.name}</td>
+                  <td>{change.previousKurus === null ? "Yok" : formatPrice(change.previousKurus)}</td>
+                  <td>{formatPrice(change.priceKurus)}</td>
+                  <td>{reasons[change.reason] ?? change.reason}</td>
+                  <td>{istanbulTime.format(new Date(change.observedAt))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

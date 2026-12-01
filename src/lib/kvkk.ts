@@ -4,7 +4,7 @@ export type KvkkSection = { title: string; paragraphs?: string[]; items?: string
 const pending = (label: string) => `[${label} mağaza tarafından eklenecek]`;
 
 // İçerik 6698 sayılı Kanun m. 5, 9, 10, 11, 13 ve 14 ile Aydınlatma Tebliği m. 4 ve 5 esas alınarak hazırlandı.
-export function kvkkSections(details: KvkkDetails, hosting: string): KvkkSection[] {
+export function kvkkSections(details: KvkkDetails, hosting: string, keepsRequests = false): KvkkSection[] {
   return [
     {
       title: "1. Veri sorumlusu",
@@ -24,6 +24,10 @@ export function kvkkSections(details: KvkkDetails, hosting: string): KvkkSection
         "İşlenen veriler: Telefon numaran, WhatsApp profilinde görünen adın ve mesajında paylaştığın bilgiler.",
         "Amaç: Sorduğun ürün hakkında fiyat ve stok bilgisi vermek, sorunu yanıtlamak.",
         "Toplama yöntemi: Senin başlattığın WhatsApp mesajı veya telefon görüşmesi. Veriler kısmen otomatik yolla elde edilir.",
+        ...(keepsRequests ? [
+          "Sohbet: Sohbette WhatsApp’a gönderilecek bir ürün talebi hazırladığında yazdığın ad, sorduğun ürün ve talep zamanı mağaza panelinde 30 gün saklanır, sonra silinir. Adını paylaşmadan da devam edebilirsin. Sohbette yazdığın diğer mesajlar tarayıcında kalır.",
+          "Talep bildirimi: Yazdığın ad ve sorduğun ürün, mağazaya WhatsApp Business hizmeti üzerinden bildirilebilir.",
+        ] : []),
         "Hukuki sebep: Kanun m. 5/2-c, bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması kaydıyla sözleşmenin taraflarına ait kişisel verilerin işlenmesinin gerekli olması.",
       ],
     },

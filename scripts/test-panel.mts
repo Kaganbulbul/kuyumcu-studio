@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+import sharp from "sharp";
 import { applyCatalogQuote, recordQuoteFailure } from "../src/lib/catalog-store.ts";
 
 const probe = createServer();
@@ -23,7 +24,7 @@ process.env.KUYUMCU_DB_PATH = join(testDirectory, "catalog.sqlite");
 const password = randomBytes(24).toString("base64url");
 const origin = "http://127.0.0.1:" + port;
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", port], {
-  cwd, env: { ...process.env, KUYUMCU_ADMIN_PASSWORD: password }, stdio: ["ignore", "inherit", "inherit"],
+  cwd, env: { ...process.env, WHATSAPP_TOKEN: "", KUYUMCU_ADMIN_PASSWORD: password }, stdio: ["ignore", "inherit", "inherit"],
 });
 const serverClosed = once(server, "close");
 let cookie = "";
@@ -49,9 +50,9 @@ const formWith = (fields: Record<string, string | number>) => {
   for (const [key, value] of Object.entries(fields)) form.set(key, String(value));
   return form;
 };
-type PublishedProduct = { id: string; name: string; category: string; priceKurus: number | null; hasPhoto: boolean };
+type PublishedProduct = { id: string; name: string; category: string; priceKurus: number | null; hasPhoto: boolean; photoIds: number[]; bestSellerRank: number | null };
 const products = async (): Promise<PublishedProduct[]> => (await (await get("/api/products")).json()).products;
-const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+rJr0AAAAASUVORK5CYII=", "base64");
+const png = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#c9a14a" } }).png().toBuffer();
 try {
   for (let i=0; i<30; i++) {
     if (await get("/api/health").then(r=>r.ok).catch(()=>false)) break;
@@ -82,7 +83,8 @@ try {
   assert.equal((await products()).length,22);
 
   const draft = formWith(fields);
-  draft.set("photo", new Blob([png], {type:"image/png"}), "test.png");
+  draft.append("photos", new Blob([png], {type:"image/png"}), "test.png");
+  draft.append("photos", new Blob([png], {type:"image/png"}), "ikinci.png");
   const saveDraft = await submit(editor, "grams", draft);
   assert.equal(saveDraft.status,303);
   const draftLocation = saveDraft.headers.get("location");
@@ -93,8 +95,8 @@ try {
   assert.equal((await get("/urun/" + id)).status,404);
   assert.equal((await get("/urun-fotografi/" + id)).status,404);
   const privatePhoto = await get("/urun-fotografi/" + id, true);
-  assert.equal(privatePhoto.headers.get("content-type"),"image/png");
-  assert.deepEqual(Buffer.from(await privatePhoto.arrayBuffer()),png);
+  assert.equal(privatePhoto.headers.get("content-type"),"image/webp");
+  assert.match(privatePhoto.headers.get("cache-control") ?? "",/no-store/);
 
   const update = await (await get("/panel?urun=" + id, true)).text();
   const publishFields = {...fields,id,revision:1,published:"on"};
@@ -105,13 +107,19 @@ try {
   assert.ok(item);
   assert.equal(item.priceKurus,5348090);
   assert.equal(item.hasPhoto,true);
+  assert.equal(item.photoIds.length,2);
+  const namedPhoto = await get(`/urun-fotografi/${id}?foto=${item.photoIds[1]}&boyut=kucuk`);
+  assert.equal(namedPhoto.status,200);
+  assert.match(namedPhoto.headers.get("cache-control") ?? "",/immutable/);
+  assert.equal((await get(`/urun-fotografi/gram-altin?foto=${item.photoIds[1]}`)).status,404);
+  assert.equal((await get(`/urun-fotografi/${id}?foto=x`)).status,404);
   assert.equal((await get("/urun-fotografi/" + id)).status,200);
 
   const stale = await submit(update,"grams",formWith({...publishFields,name:"Eski kayıt"}));
   assert.match(stale.headers.get("location") ?? "",/notice=conflict/);
   assert.equal((await products()).find(p=>p.id===id)?.name,fields.name);
 
-  const settings = await (await get("/panel", true)).text();
+  const settings = await (await get("/panel?bolum=magaza", true)).text();
   const settingsSave = await submit(settings,"whatsapp",formWith({whatsapp:"+1 202 555 0119",address:"Test adresi",phone:"+90 212 000 00 00",email:"test@example.invalid",legalName:"Test Kuyumculuk",history:"Test tarihçesi",website:"https://example.invalid"}));
   assert.equal(settingsSave.status,303);
   assert.match(settingsSave.headers.get("location") ?? "",/settings-saved/);
@@ -158,6 +166,62 @@ try {
   assert.doesNotMatch(publicApi, /additionalMillesimal/);
   assert.equal((await products()).find(p=>p.id==="gram-altin")?.priceKurus, 625159);
   assert.equal((await products()).find(p=>p.id==="ceyrek-altin")?.priceKurus, 1009467);
+
+  // Çok satanlar, kampanya, ana sayfa metni ve hazır yanıtlar panelden yönetilir.
+  const panelPage = async (section: string) => (await get("/panel?bolum=" + section, true)).text();
+  assert.doesNotMatch(home, /id="cok-satanlar"/);
+  const addBest = async (productId: string, change: string) => submit(await panelPage("cok-satanlar"), "change", formWith({ id: productId, change }));
+  assert.match((await addBest("dugum", "add")).headers.get("location") ?? "", /content-saved/);
+  await addBest("isik", "add");
+  await addBest("isik", "up");
+  const ranked = (await products()).filter(p=>p.bestSellerRank !== null).sort((a,b)=>Number(a.bestSellerRank)-Number(b.bestSellerRank)).map(p=>p.id);
+  assert.deepEqual(ranked, ["isik", "dugum"]);
+  const campaignForm = await panelPage("kampanya");
+  const campaign = formWith({ active: "on", target: "kategori:Setler", startsOn: "", endsOn: "", color: "#1d7a46", icon: "kalp" });
+  campaign.append("message", "Test kampanyası"); campaign.append("message", ""); campaign.append("message", "İkinci duyuru");
+  assert.match((await submit(campaignForm, "endsOn", campaign)).headers.get("location") ?? "", /content-saved/);
+  const hero = await submit(await panelPage("vitrin"), "emphasis", formWith({ kicker: "", title: "Yeni <b>başlık</b>", emphasis: "", description: "", button: "Gör" }));
+  assert.match(hero.headers.get("location") ?? "", /content-saved/);
+  const replies = formWith({ active: "on", greeting: "Test karşılama", fallback: "Test yönlendirme" });
+  replies.append("question", "Test sorusu?"); replies.append("keywords", "test"); replies.append("answer", "{adres}");
+  assert.match((await submit(await panelPage("whatsapp"), "greeting", replies)).headers.get("location") ?? "", /content-saved/);
+  const managed = await (await get("/")).text();
+  assert.match(managed, /id="cok-satanlar"/);
+  assert.match(managed, /Test kampanyası/);
+  assert.match(managed, /Yeni &lt;b&gt;başlık/);
+  assert.match(managed, /Test karşılama/);
+  assert.match(managed, /background:#1d7a46;color:#ffffff/);
+  assert.doesNotMatch(managed, /Mağaza yönetimi/);
+  assert.match(await (await get("/", true)).text(), /Mağaza yönetimi/);
+  assert.match(await (await get("/kvkk")).text(), /Test kampanyası/);
+  const expired = formWith({ active: "on", target: "", startsOn: "", endsOn: "2020-01-01", color: "#1d7a46", icon: "" });
+  expired.append("message", "Test kampanyası");
+  await submit(await panelPage("kampanya"), "endsOn", expired);
+  assert.doesNotMatch(await (await get("/")).text(), /Test kampanyası/);
+  const badCampaign = await submit(campaignForm, "endsOn", formWith({ active: "on", target: "https://example.invalid", startsOn: "", endsOn: "" }));
+  assert.match(badCampaign.headers.get("location") ?? "", /campaign-invalid/);
+  const badColor = formWith({ active: "on", target: "", startsOn: "", endsOn: "", color: "red;x", icon: "kalp" });
+  badColor.append("message", "Test");
+  assert.match((await submit(campaignForm, "endsOn", badColor)).headers.get("location") ?? "", /campaign-invalid/);
+  const openCampaign = await submit(campaignForm, "endsOn", campaign, false);
+  assert.equal(openCampaign.headers.get("location"), "/panel");
+  assert.doesNotMatch(await (await get("/")).text(), /Test kampanyası/);
+
+  // Sohbetten gelen ürün talepleri.
+  const request = (body: unknown, from = origin) => fetch(origin + "/api/talep", {
+    method: "POST", headers: { origin: from, "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  assert.equal((await request({ name: "Ayşe", productId: "dugum" }, "https://example.invalid")).status, 403);
+  assert.equal((await request({ name: "<b>x</b>", productId: "dugum" })).status, 400);
+  assert.equal((await request({ name: "Ayşe", productId: "yok" })).status, 400);
+  assert.equal((await request({ name: "a".repeat(600), productId: "dugum" })).status, 413);
+  assert.equal((await request({ name: "Ayşe", productId: "dugum" })).status, 200);
+  const requests = await panelPage("talepler");
+  assert.match(requests, /Ayşe kişisine Düğüm bilgisi gönderildi\./);
+  assert.match(requests, /Bildirim kurulmadı/);
+  assert.doesNotMatch(await (await get("/panel?bolum=talepler")).text(), /Ayşe/);
+  for (let i = 0; i < 4; i += 1) assert.equal((await request({ name: "Ayşe", productId: "dugum" })).status, 200);
+  assert.equal((await request({ name: "Ayşe", productId: "dugum" })).status, 429);
 
   const categoryPage = await (await get("/?kategori=" + encodeURIComponent("Yüzük"))).text();
   assert.ok(categoryPage.includes(fields.name));
@@ -212,6 +276,11 @@ try {
   assert.equal((await get("/urun-fotografi/" + id)).status,404);
   assert.equal((await products()).length,22);
 
+  const deleteForm = (await (await get(editorPath, true)).text()).match(/<form[^>]*>(?:(?!<\/form>)[\s\S])*Kalıcı olarak sil[\s\S]*?<\/form>/)?.[0];
+  assert.ok(deleteForm);
+  assert.match((await submit(deleteForm, "id", formWith({ id }))).headers.get("location") ?? "", /notice=deleted/);
+  assert.match(await (await get(editorPath, true)).text(), /Ürün bulunamadı/);
+
   const logoutForm = settings.match(/<form[^>]*>[\s\S]*?<\/form>/g)?.find(item=>item.includes("Çıkış yap"));
   assert.ok(logoutForm);
   const logoutId = formAction(logoutForm);
@@ -221,6 +290,7 @@ try {
   const logout = await fetch(origin+"/panel",{method:"POST",headers:{origin,cookie},body:logoutBody,redirect:"manual"});
   assert.equal(logout.status,303);
   assert.match(await (await get("/panel", true)).text(),/Kuyumcu girişi/);
+  console.log("Çoklu fotoğraf, çok satanlar, kampanya, ana sayfa metni, hazır yanıtlar ve yönetim çubuğu doğrulandı.");
   console.log("Panel giriş/çıkış, yetki, fotoğraf, taslak, yayın, form çakışması, kur yazımı sırasında panel kararlılığı ve WhatsApp doğrulandı.");
 } finally {
   server.kill("SIGTERM");

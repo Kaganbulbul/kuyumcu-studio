@@ -1,4 +1,4 @@
-name: Görsel demo yayını
+name: Korumalı demo yayını
 
 on:
   workflow_dispatch:
@@ -6,22 +6,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/pages-preview.yml"
-      - "scripts/build-pages-preview.mjs"
-      - "scripts/pages-preview-filters.js"
-      - "scripts/pages-preview-menu.js"
-      - "scripts/pages-preview.css"
-      - "src/components/storefront.module.css"
-      - "src/lib/catalog.ts"
-      - "src/lib/categories.ts"
-      - "src/lib/demo-pricing.ts"
-      - "src/lib/format-price.ts"
-      - "src/lib/format-specs.ts"
-      - "src/lib/kvkk.ts"
-      - "src/lib/ozan-doviz.ts"
-      - "src/lib/pricing.ts"
-      - "public/tasarim/petrol.webp"
-      - "public/tasarim/demo-urun/**"
-      - "public/tasarim/boyut/**"
+      - "demo-korumali/**"
 
 permissions:
   contents: read
@@ -35,13 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: "22"
-      - run: node --experimental-strip-types scripts/build-pages-preview.mjs --live-quote
+      # Only lock screens and encrypted files may be published.
+      - run: test -z "$(find demo-korumali -type f ! -name index.html ! -path 'demo-korumali/g/*.bin')"
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: out/pages-preview
+          path: demo-korumali
   deploy:
     needs: build
     runs-on: ubuntu-latest

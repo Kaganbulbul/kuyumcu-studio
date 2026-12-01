@@ -15,7 +15,7 @@ export default async function KvkkPage() {
       <main id="icerik" className={styles.legal}>
         <h1>KVKK aydınlatma metni</h1>
         <p className={styles.legalNotice} role="note">{kvkkDraftNotice}</p>
-        {kvkkSections(settings, "barındırma hizmeti sağlayıcısıyla paylaşılır").map(({ title, paragraphs, items }) => (
+        {kvkkSections(settings, "barındırma hizmeti sağlayıcısıyla paylaşılır", true).map(({ title, paragraphs, items }) => (
           <section key={title}>
             <h2>{title}</h2>
             {paragraphs?.map((text) => <p key={text}>{text}</p>)}

@@ -5,6 +5,8 @@ import { categoryTabs } from "@/lib/categories";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
 import { productWhatsApp } from "@/lib/whatsapp";
+import { productPhotoUrl } from "@/lib/photo-url";
+import { ProductFrames } from "./product-frames";
 import { ProductImage } from "./product-image";
 import styles from "./storefront.module.css";
 
@@ -54,9 +56,13 @@ export function Catalog({ products, whatsapp, website, category, query }: Contac
   );
 }
 
-export function ProductGrid({ products, whatsapp, website }: ContactSettings & { products: CatalogProduct[] }) {
+export function ProductGrid(props: ContactSettings & { products: CatalogProduct[] }) {
+  return <div className={styles.products}><ProductCards {...props} /></div>;
+}
+
+export function ProductCards({ products, whatsapp, website }: ContactSettings & { products: CatalogProduct[] }) {
   return (
-    <div className={styles.products}>
+    <>
       {products.map((product) => {
         const detail = `/urun/${product.id}`;
         const specs = formatSpecs(product);
@@ -64,7 +70,9 @@ export function ProductGrid({ products, whatsapp, website }: ContactSettings & {
         return (
           <article className={styles.product} key={product.id}>
             <Link href={detail} prefetch className={styles.productImage} aria-label={`${product.name} ürününü incele`}>
-              <ProductImage {...product} />
+              <ProductFrames extra={product.photoIds.slice(1, 4).map((photo) => productPhotoUrl(product.id, photo, true))}>
+                <ProductImage {...product} />
+              </ProductFrames>
             </Link>
             <div className={styles.productContent}>
               <p>{product.category}{product.material && ` · ${product.material}`}</p>
@@ -78,6 +86,6 @@ export function ProductGrid({ products, whatsapp, website }: ContactSettings & {
           </article>
         );
       })}
-    </div>
+    </>
   );
 }

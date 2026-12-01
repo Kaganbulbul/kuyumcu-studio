@@ -1,14 +1,32 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { store } from "@/lib/catalog";
-import type { ShopSettings } from "@/lib/catalog-store";
+import { getSiteContent, type ShopSettings } from "@/lib/catalog-store";
+import { catalogHref } from "@/lib/catalog-filter";
+import { isCampaignLive } from "@/lib/site-content";
+import { AdminBar } from "./admin-bar";
+import { Assistant } from "./assistant";
+import { CampaignBar } from "./campaign-bar";
 import { SiteMenu } from "./site-menu";
 import styles from "./storefront.module.css";
 
-export function StorefrontFrame({ children, settings }: { children: ReactNode; settings: ShopSettings }) {
+function campaignHref(target: string) {
+  if (target === "koleksiyon") return catalogHref();
+  if (target === "cok-satanlar") return "/#cok-satanlar";
+  return target.startsWith("kategori:") ? catalogHref(target.slice("kategori:".length)) : "";
+}
+
+export function StorefrontFrame({ children, settings, productId }: {
+  children: ReactNode;
+  settings: ShopSettings;
+  productId?: string;
+}) {
+  const { campaign, assistant } = getSiteContent();
   return (
     <div className={`${styles.preview} ${styles.storefront}`}>
       <a className={styles.skip} href="#icerik">İçeriğe geç</a>
+      <AdminBar productId={productId} />
+      {isCampaignLive(campaign) && <CampaignBar messages={campaign.messages} href={campaignHref(campaign.target)} color={campaign.color} icon={campaign.icon} />}
       {store.demo && <div className={styles.demoBar}>Örnek mağaza</div>}
       <header className={styles.header}>
         <div className={styles.headerInner}>
@@ -29,6 +47,13 @@ export function StorefrontFrame({ children, settings }: { children: ReactNode; s
         <Link href="/kvkk">KVKK</Link>
         <Link href="/panel">Kuyumcu paneli</Link>
       </footer>
+      {assistant.active && (
+        <Assistant
+          content={assistant}
+          shop={{ whatsapp: settings.whatsapp, website: settings.website, address: settings.address, phone: settings.phone }}
+          productId={productId ?? ""}
+        />
+      )}
     </div>
   );
 }
