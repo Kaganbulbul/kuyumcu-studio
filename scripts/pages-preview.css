@@ -60,9 +60,6 @@
     display: none;
   }
 
-  .pagesDemo .contact {
-    padding-block: 30px;
-  }
 }
 
 @media (min-width: 761px) and (max-width: 1119px) and (max-height: 500px) and (orientation: landscape) {

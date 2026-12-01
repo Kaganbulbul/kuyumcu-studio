@@ -248,10 +248,19 @@ const pages = [
       <p class="srOnly" id="filtre-sonucu" role="status"></p>
       <div class="products">${items.map((item) => card(item, "./")).join("")}</div>
     </div></section>
-    <section class="contact" id="iletisim" aria-labelledby="contact-title"><div><h2 id="contact-title">Bize ulaşın</h2>
-      ${settings.address ? `<address class="address">${html(settings.address)}</address>` : ""}<p>Ürünlerin güncel fiyatını veya mağazada bulunup bulunmadığını sor.</p>
-      <p class="contactLegal">Bize yazmadan önce <a href="./kvkk/">KVKK aydınlatma metnini</a> okuyabilirsin.</p></div>
-      ${settings.whatsapp ? `<a class="primary" href="https://wa.me/${settings.whatsapp}">WhatsApp’tan yaz</a>` : ""}</section>` }) },
+    <section class="contact" id="iletisim" aria-labelledby="contact-title">
+      <div class="contactCopy">
+        <h2 id="contact-title">Bize ulaşın</h2>
+        ${settings.whatsapp || settings.phone ? "<p>Ürünlerin güncel fiyatı ve mağazadaki durumu hakkında bilgi alın.</p>" : ""}
+        ${settings.address ? `<address class="address">${html(settings.address)}</address>` : ""}
+        ${!settings.address && !settings.whatsapp && !settings.phone ? "<p>Mağaza iletişim bilgileri henüz eklenmedi.</p>" : ""}
+      </div>
+      ${settings.whatsapp || settings.phone ? `<div class="contactActions">
+        ${settings.whatsapp ? `<a class="primary" href="https://wa.me/${settings.whatsapp}">WhatsApp’tan yaz</a>` : ""}
+        ${settings.phone ? `<a class="primary"${settings.whatsapp ? " data-secondary" : ""} href="tel:${settings.phone.replace(/[^\d+]/g, "")}">Telefonla ara</a>` : ""}
+      </div>` : ""}
+      <p class="contactLegal"><a href="./kvkk/">KVKK aydınlatma metni</a></p>
+    </section>` }) },
   ...items.map((item) => {
     const related = items.filter((other) => other.id !== item.id && other.category === item.category).slice(0, 4);
     const message = encodeURIComponent(`Merhaba, ${item.name} ürünü hakkında bilgi alabilir miyim?`);

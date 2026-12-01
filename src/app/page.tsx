@@ -71,15 +71,23 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <Catalog products={products} whatsapp={settings.whatsapp} website={settings.website} {...filter} />
 
         <section id="iletisim" className={styles.contact} aria-labelledby="contact-title">
-          <div>
+          <div className={styles.contactCopy}>
             <h2 id="contact-title">Bize ulaşın</h2>
+            {(settings.whatsapp || settings.phone) && <p>Ürünlerin güncel fiyatı ve mağazadaki durumu hakkında bilgi alın.</p>}
             {settings.address && <address className={styles.address}>{settings.address}</address>}
-            {settings.whatsapp && <p>Ürünlerin güncel fiyatını veya mağazada bulunup bulunmadığını sor.</p>}
-            {settings.phone && <p><a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>{settings.phone}</a></p>}
             {!settings.address && !settings.whatsapp && !settings.phone && <p>Mağaza iletişim bilgileri henüz eklenmedi.</p>}
-            <p className={styles.contactLegal}>Bize yazmadan önce <Link href="/kvkk">KVKK aydınlatma metnini</Link> okuyabilirsin.</p>
           </div>
-          {settings.whatsapp && <a className={styles.primary} href={`https://wa.me/${settings.whatsapp}`}>WhatsApp’tan yaz</a>}
+          {(settings.whatsapp || settings.phone) && (
+            <div className={styles.contactActions}>
+              {settings.whatsapp && <a className={styles.primary} href={`https://wa.me/${settings.whatsapp}`}>WhatsApp’tan yaz</a>}
+              {settings.phone && (
+                <a className={styles.primary} data-secondary={Boolean(settings.whatsapp) || undefined} href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>
+                  Telefonla ara
+                </a>
+              )}
+            </div>
+          )}
+          <p className={styles.contactLegal}><Link href="/kvkk">KVKK aydınlatma metni</Link></p>
         </section>
       </main>
     </StorefrontFrame>
