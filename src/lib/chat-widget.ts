@@ -82,6 +82,8 @@ export function mountChat(root: HTMLElement, options: ChatOptions) {
   foot.append(legal);
   panel.append(top, log, form, foot);
   const toggle = iconButton(classes.assistantToggle, "WhatsApp ve sohbet", icons.whatsapp);
+  const toggleLabel = node("span", classes.assistantLabel, "Sohbet");
+  toggle.append(toggleLabel);
   root.replaceChildren(panel, toggle);
 
   function remember() {
@@ -139,6 +141,7 @@ export function mountChat(root: HTMLElement, options: ChatOptions) {
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Sohbeti kapat" : "WhatsApp ve sohbet");
+    toggleLabel.textContent = open ? "Kapat" : "Sohbet";
     input.placeholder = state.awaiting === "name" ? "Adını yaz" : "Ürün, bütçe veya sorunu yaz";
     const bubbles = [{ from: "shop" as const, text: options.greeting }, ...messages].map((message: ChatMessage) => {
       const bubble = node("div", classes.bubble, message.text);

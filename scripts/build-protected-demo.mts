@@ -15,6 +15,7 @@ import { formatPrice } from "../src/lib/format-price.ts";
 import { formatSpecs } from "../src/lib/format-specs.ts";
 import { kvkkDraftNotice, kvkkSections } from "../src/lib/kvkk.ts";
 import { campaignIcons, campaignTextColor, fillReply, isCampaignLive } from "../src/lib/site-content.ts";
+import { panelDemo } from "./panel-demo.mts";
 
 const output = new URL("../demo-korumali/", import.meta.url);
 const data = new URL("../.data/", import.meta.url);
@@ -123,10 +124,11 @@ img[data-gizli]:not([src]) { visibility: hidden; }
 const styles = reset + read("../src/components/storefront.module.css") + read("./pages-preview.css");
 const plainScript = (path: string) => stripTypeScriptTypes(read(path))
   .replace(/^import[\s\S]*?from "[^"]+";$/gm, "").replace(/^export /gm, "");
-const pageScript = [
+const chatScript = [
   plainScript("../src/lib/chat-engine.ts"), plainScript("../src/lib/chat-widget.ts"),
-  read("./demo-page.js"), read("./pages-preview-menu.js"),
+  read("./demo-chat.js"),
 ].join("\n");
+const pageScript = read("./demo-page.js") + "\n" + read("./pages-preview-menu.js");
 const filtersScript = read("./pages-preview-filters.js");
 const chatData = json({
   whatsapp: settings.whatsapp,
@@ -204,12 +206,15 @@ function page({ root, title, main, className = "", productId = "", script = "" }
     <p class="searchStatus" role="status">Ürün adı veya çeşidi yaz.</p><ul class="searchResults"></ul>
   </div></dialog>
   <script type="application/json" id="urunler">${searchData}</script>
-  <script type="application/json" id="sohbet">${chatData}</script>
+  ${content.assistant.active ? `<script type="application/json" id="sohbet">${chatData}</script>` : ""}
   <main id="icerik"${className ? ` class="${className}"` : ""}>${main}</main>
   <footer class="footer"><a href="${root}">Lâl Kuyumculuk</a><a href="${root}kvkk/">KVKK</a><button type="button" class="lockButton" data-lock>Demoyu kilitle</button></footer>
   ${content.assistant.active ? `<div class="assistant" data-product="${productId}"></div>` : ""}
 </div>
-<script>{
+${content.assistant.active ? `<script type="text/plain" data-demo-script>{
+${chatScript}
+}</script>` : ""}
+<script type="text/plain" data-demo-script>{
 ${pageScript}
 ${script}
 }</script>
@@ -285,10 +290,11 @@ const pages = [
   { path: "kvkk/", primary: undefined, html: page({ root: "../", title: "KVKK aydınlatma metni · Lâl Kuyumculuk", className: "legal", main: `
     <h1>KVKK aydınlatma metni</h1><p class="legalNotice" role="note">${kvkkDraftNotice}</p>
     ${kvkkSections(settings, "GitHub Pages hizmetini sağlayan GitHub ile paylaşılır").map(({ title, paragraphs = [], items: list = [] }) => `<section><h2>${title}</h2>${paragraphs.map((text) => `<p>${html(text)}</p>`).join("")}${list.length ? `<ul>${list.map((text) => `<li>${html(text)}</li>`).join("")}</ul>` : ""}</section>`).join("")}` }) },
+  { path: "panel/", primary: undefined, html: await panelDemo(seal) },
 ];
 
 const gate = read("./demo-gate.js");
-function lockedPage(root: string, sealed: string, primary?: ResponsivePhoto) {
+function lockedPage(root: string, sealed: string, primary?: ResponsivePhoto, panel = false) {
   return `<!doctype html>
 <html lang="tr">
 <head>
@@ -296,7 +302,7 @@ function lockedPage(root: string, sealed: string, primary?: ResponsivePhoto) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <title>Özel demo</title>
+  <title>${panel ? "Panel demosu" : "Özel demo"}</title>
   <link rel="icon" href="data:,">
   <style>
     * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 24px; background: #fefffa; color: #212d32; font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
@@ -308,9 +314,9 @@ function lockedPage(root: string, sealed: string, primary?: ResponsivePhoto) {
 </head>
 <body data-state="busy">
 <main>
-  <h1>Özel demo</h1><p>Bu vitrin yalnızca davetliler içindir.</p>
-  <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>Vitrini aç</button></form>
-  <p role="alert"></p><noscript>Vitrini açmak için JavaScript gerekir.</noscript>
+  <h1>${panel ? "Panel demosu" : "Özel demo"}</h1><p>${panel ? "Vitrin demosunun parolasıyla giriş yap." : "Bu vitrin yalnızca davetliler içindir."}</p>
+  <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>${panel ? "Paneli aç" : "Vitrini aç"}</button></form>
+  <p role="alert"></p><noscript>Demoyu açmak için JavaScript gerekir.</noscript>
 </main>
 <script type="application/json" id="kilit">${json({ root, page: sealed, primary: primary && { full: primary.full, mobile: primary.mobile }, salt: salt.toString("base64"), iterations })}</script>
 <script>${gate}</script>
@@ -324,7 +330,7 @@ for (const { path, html: source, primary } of pages) {
   const sealed = seal(gzipSync(source));
   const depth = path.split("/").filter(Boolean).length;
   mkdirSync(new URL(path, output), { recursive: true });
-  writeFileSync(new URL(`${path}index.html`, output), lockedPage(depth ? "../".repeat(depth) : "./", sealed, primary));
+  writeFileSync(new URL(`${path}index.html`, output), lockedPage(depth ? "../".repeat(depth) : "./", sealed, primary, path === "panel/"));
   shells.add(`${path}index.html`);
 }
 for (const file of readdirSync(output, { recursive: true, encoding: "utf8" })) {

@@ -19,9 +19,9 @@
 <main>
   <h1>Özel demo</h1><p>Bu vitrin yalnızca davetliler içindir.</p>
   <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>Vitrini aç</button></form>
-  <p role="alert"></p><noscript>Vitrini açmak için JavaScript gerekir.</noscript>
+  <p role="alert"></p><noscript>Demoyu açmak için JavaScript gerekir.</noscript>
 </main>
-<script type="application/json" id="kilit">{"root":"../../","page":"g/fb436391ff690307f1ae5b8b.bin","primary":{"full":"g/a4fbad72d915d8fb17df8e31.bin","mobile":"g/39973d774de27d4e123b2700.bin"},"salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
+<script type="application/json" id="kilit">{"root":"../../","page":"g/62291b746c97004375d37038.bin","primary":{"full":"g/a4fbad72d915d8fb17df8e31.bin","mobile":"g/39973d774de27d4e123b2700.bin"},"salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
 <script>// Kilit ekranı. Parola doğruysa sayfanın şifreli hâlini açar ve kendisiyle değiştirir.
 (() => {
   const config = JSON.parse(document.getElementById("kilit").textContent);
@@ -146,6 +146,11 @@
     document.open();
     document.write(html);
     document.close();
+    for (const source of document.querySelectorAll("script[data-demo-script]")) {
+      const script = document.createElement("script");
+      script.textContent = source.textContent;
+      source.replaceWith(script);
+    }
     images.watch(document);
   }
   async function attempt(password) {

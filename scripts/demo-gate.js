@@ -122,6 +122,11 @@
     document.open();
     document.write(html);
     document.close();
+    for (const source of document.querySelectorAll("script[data-demo-script]")) {
+      const script = document.createElement("script");
+      script.textContent = source.textContent;
+      source.replaceWith(script);
+    }
     images.watch(document);
   }
   async function attempt(password) {

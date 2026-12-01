@@ -1,5 +1,4 @@
 // Şifreli görseller, kampanya şeridi, kart kareleri, galeri, çok satanlar ve sohbet.
-const demoRoot = document.querySelector("[data-root]").dataset.root;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const showImage = window.lalDemo.showImage;
 
@@ -97,18 +96,5 @@ document.querySelectorAll("[data-rail]").forEach((button) => button.addEventList
   rail.scrollBy({ left: Number(button.dataset.rail) * rail.clientWidth * 0.8, behavior })));
 document.querySelector("[data-lock]").addEventListener("click", () => window.lalDemo.lock());
 
-const chatRoot = document.querySelector(".assistant");
-if (chatRoot) {
-  const chat = JSON.parse(document.getElementById("sohbet").textContent);
-  const products = chat.data.products.map((product) => ({ ...product, href: new URL(`${demoRoot}urun/${product.id}/`, location.href).href }));
-  mountChat(chatRoot, {
-    classes: new Proxy({}, { get: (_target, name) => String(name) }),
-    greeting: chat.data.greeting,
-    questions: chat.data.replies.map((reply) => reply.question),
-    load: async () => ({ ...chat.data, products }),
-    productId: chatRoot.dataset.product, whatsapp: chat.whatsapp, website: location.href, kvkkHref: `${demoRoot}kvkk/`,
-    setImage: showImage,
-  });
-}
 // Sayfa sonradan yazıldığı için tarayıcı bağlantıdaki bölüme kendisi gitmez.
 if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();

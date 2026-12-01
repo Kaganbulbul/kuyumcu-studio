@@ -73,7 +73,9 @@ Komut, yerel paneldeki yayımlanmış ürünleri, fotoğrafları, kampanyayı ve
 
 Parola ilk çalıştırmada `.data/demo-parola` dosyasına yazılır, Git'e girmez. Müşteri `…/kuyumcu-studio/#anahtar=PAROLA` bağlantısıyla parola yazmadan girer. Bağlantının `#` sonrası sunucuya gönderilmez, tarayıcı girişi hatırlar. Geniş ekranda alt bilgideki düğme demoyu kilitler, telefonda bu düğme gösterilmez. Şifreli dosyalar herkese açık olduğu için parola uzun tutulmalıdır. Parolayı değiştirmek için `.data/demo-parola` ve `.data/demo-tuz` dosyalarını silip komutu yeniden çalıştır. Eski bağlantıyı bilen kişi, Git geçmişindeki eski şifreli dosyaları açabilir.
 
-Demo fiyatları komutun çalıştığı andaki hâliyle kalır. Panel ve talep kaydı sunucu istediği için demoda yoktur. Sohbet ve WhatsApp düğmesi çalışır.
+Demo fiyatları komutun çalıştığı andaki hâliyle kalır. Sohbet ve WhatsApp düğmesi çalışır.
+
+GitHub Pages vitrininin sonuna `panel/` ekleyerek panel demosunu aynı vitrin parolasıyla açabilirsin. Ürünler ekranında örnek ürün ekleme, düzenleme, bir fotoğraf yükleme ve tarayıcıda kayıt tutma denenebilir. Diğer panel bölümleri örnek ekranlar sunar. Vitrin yayını, paylaşılan katalog ve WhatsApp talep kayıtları sunucu tarafındaki panelde yönetilir.
 
 ## WhatsApp talep bildirimi
 
