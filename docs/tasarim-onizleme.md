@@ -3,12 +3,12 @@
 - A · Petrol mavisi. Yüzde 60 Ghost White (`#FEFFFA`), yüzde 30 soğuk gri (`#3D4046`), yüzde 10 petrol mavisi (`#0A4962`). Renk adları ile ekranda basılı iki kod uyuşmadığı için gri ve mavi ton görseldeki renk örneklerine göre seçildi.
 - B · Antrasit ve sarı. Yüzde 60 antrasit (`#2B2D31`), yüzde 30 gümüş (`#D9DADC`), yüzde 10 sarı (`#FFC93C`).
 - Oranlar arayüz rollerini belirler. Ürün ve kampanya fotoğrafları bu renk dağılımından bağımsızdır.
-- Canlı demo yolları `/tasarim/petrol` ve `/tasarim/antrasit`. Örnek ürünler kalıcı mağaza kataloğuna aktarılmadı. Filtreler ve WhatsApp mesaj akışı iki seçenekte de denenebilir.
-- Dört ürün adı, teknik detay ve fotoğrafı [Leva Gold’un açık kataloğundan](https://levagold.com/) tasarım referansı olarak kullanıldı. Ürün fiyatı ve stok kaydı aktarılmadı. Ürün fotoğrafları yayın öncesi mağaza varlıklarıyla değiştirilmeli veya kullanım hakkı doğrulanmalı.
+- Canlı demo yolları `/tasarim/petrol` ve `/tasarim/antrasit`. Filtreler ve WhatsApp mesaj akışı iki seçenekte de denenebilir.
+- Önizlemeler katalogdan dört kategorinin ilk ürününü ve panel fotoğrafını gösterir. Önceki Leva Gold fotoğrafları kaldırıldı.
 
 ## Seçilen tasarım
 
-A · Petrol mavisi ana vitrinde ve ürün detaylarında kullanılır. Kategori filtreleri, arama ve kartlar panelde yayımlanan katalogdan beslenir. WhatsApp bağlantıları paneldeki mağaza ayarlarını kullanır. Leva Gold referans ürünleri önizlemelerde, üç fotoğrafı ayrıca kategori tanıtımında kullanılır. Canlı ürünler kendi panel fotoğraflarını gösterir.
+A · Petrol mavisi ana vitrinde ve ürün detaylarında kullanılır. Kategori filtreleri, arama ve kartlar panelde yayımlanan katalogdan beslenir. WhatsApp bağlantıları paneldeki mağaza ayarlarını kullanır. Canlı ürünler kendi panel fotoğraflarını gösterir.
 
 ## Kampanya fotoğrafları
 

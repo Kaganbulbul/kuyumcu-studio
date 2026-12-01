@@ -5,14 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import styles from "@/components/storefront.module.css";
 
-const products = [
-  { id: "burma", name: "Erzurum Burma Bilezik", category: "Bilezik", detail: "22 ayar · Altın", image: "burma.webp" },
-  { id: "gram", name: "Nadir Gram Altın", category: "Gram altın", detail: "24 ayar · 1 gram", image: "gram.webp" },
-  { id: "ceyrek", name: "Çeyrek Altın", category: "Sarrafiye", detail: "Yeni tarihli · Ziynet", image: "ceyrek.webp" },
-  { id: "gumus", name: "Nadir Gümüş Külçe", category: "Gümüş", detail: "50 gram · Külçe", image: "gumus.webp" },
-] as const;
-
-type Product = typeof products[number];
+export type PreviewProduct = { id: string; name: string; category: string; detail: string; image: string };
 type Theme = "petrol" | "antrasit";
 
 const themes = {
@@ -38,11 +31,10 @@ const themes = {
   palette: string[];
 }>;
 
-const filters = ["Tümü", ...products.map(({ category }) => category)];
-
-export function StorefrontPreview({ theme }: { theme: Theme }) {
+export function StorefrontPreview({ theme, products }: { theme: Theme; products: PreviewProduct[] }) {
+  const filters = ["Tümü", ...products.map((product) => product.category)];
   const [category, setCategory] = useState("Tümü");
-  const [inquiry, setInquiry] = useState<Product | "store" | null>(null);
+  const [inquiry, setInquiry] = useState<PreviewProduct | "store" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const content = themes[theme];
   const visible = products.filter((product) => category === "Tümü" || product.category === category);
@@ -52,7 +44,7 @@ export function StorefrontPreview({ theme }: { theme: Theme }) {
     if (inquiry && modal && !modal.open) modal.showModal();
   }, [inquiry]);
 
-  function openInquiry(product: Product | "store") {
+  function openInquiry(product: PreviewProduct | "store") {
     setInquiry(product);
   }
 
@@ -78,10 +70,7 @@ export function StorefrontPreview({ theme }: { theme: Theme }) {
         <div className={styles.headerInner}>
           <a className={styles.wordmark} href="#icerik" aria-label="Lâl Kuyumculuk ana sayfa">LÂL<span>KUYUMCULUK</span></a>
           <nav className={styles.mainNav} aria-label="Ana menü">
-            <a href="#secim" onClick={() => setCategory("Gram altın")}>Gram altın</a>
-            <a href="#secim" onClick={() => setCategory("Bilezik")}>Bilezik</a>
-            <a href="#secim" onClick={() => setCategory("Sarrafiye")}>Sarrafiye</a>
-            <a href="#secim" onClick={() => setCategory("Gümüş")}>Gümüş</a>
+            {products.map(({ category: name }) => <a key={name} href="#secim" onClick={() => setCategory(name)}>{name}</a>)}
           </nav>
           <button className={styles.headerAction} onClick={() => openInquiry("store")}>WhatsApp’tan yaz</button>
         </div>
@@ -115,7 +104,7 @@ export function StorefrontPreview({ theme }: { theme: Theme }) {
               {visible.map((product) => (
                 <article key={product.id} className={styles.product}>
                   <button type="button" className={styles.productImage} onClick={() => openInquiry(product)} aria-label={`${product.name} fiyat bilgisi`}>
-                    <Image src={`/tasarim/${product.image}`} fill alt="" sizes="(max-width: 560px) 45vw, (max-width: 820px) 45vw, 25vw" />
+                    {product.image && <Image src={product.image} fill alt="" unoptimized />}
                   </button>
                   <div className={styles.productContent}>
                     <p>{product.detail}</p>
@@ -137,7 +126,6 @@ export function StorefrontPreview({ theme }: { theme: Theme }) {
       <footer className={styles.footer}>
         <a href="#icerik">Lâl Kuyumculuk</a>
         <span>Tasarım önizlemesi · Örnek katalog</span>
-        <a href="https://levagold.com/" target="_blank" rel="noreferrer">Ürün görselleri · Leva Gold</a>
       </footer>
 
       <dialog ref={dialog} className={styles.dialog} onClose={() => setInquiry(null)} aria-labelledby="inquiry-title">
