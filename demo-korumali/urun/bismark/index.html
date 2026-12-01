@@ -10,7 +10,7 @@
   <style>
     * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 24px; background: #fefffa; color: #212d32; font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
     main { width: min(360px, calc(100vw - 48px)); } h1 { margin: 0 0 8px; font: 600 2rem/1.1 "Iowan Old Style", Baskerville, Georgia, serif; } p { margin: 0 0 20px; color: #4e595e; }
-    label { display: grid; gap: 6px; font-weight: 600; } input, button { min-height: 50px; width: 100%; padding: 10px 14px; border: 1px solid #8a9490; border-radius: 0; font: inherit; }
+    label { display: grid; gap: 6px; font-weight: 600; } input, button { min-height: 50px; width: 100%; padding: 10px 14px; border: 1px solid #8a9490; border-radius: 12px; font: inherit; }
     button { margin-top: 14px; border-color: #0a4962; background: #0a4962; color: #fff; font-weight: 700; cursor: pointer; } :focus-visible { outline: 3px solid #0a4962; outline-offset: 3px; }
     [role=alert] { min-height: 24px; margin: 14px 0 0; color: #9c3324; } [data-state=busy] form { visibility: hidden; } [data-state=busy] main::after { content: "Açılıyor…"; color: #4e595e; }
   </style>
@@ -21,7 +21,7 @@
   <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>Vitrini aç</button></form>
   <p role="alert"></p><noscript>Vitrini açmak için JavaScript gerekir.</noscript>
 </main>
-<script type="application/json" id="kilit">{"root":"../../","page":"g/0e2b266182213f3c4c18bb66.bin","salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
+<script type="application/json" id="kilit">{"root":"../../","page":"g/ce7c7afa764b31659a635606.bin","salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
 <script>// Kilit ekranı. Parola doğruysa sayfanın şifreli hâlini açar ve kendisiyle değiştirir.
 (() => {
   const config = JSON.parse(document.getElementById("kilit").textContent);

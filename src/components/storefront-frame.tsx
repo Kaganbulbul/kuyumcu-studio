@@ -27,7 +27,6 @@ export function StorefrontFrame({ children, settings, productId }: {
       <a className={styles.skip} href="#icerik">İçeriğe geç</a>
       <AdminBar productId={productId} />
       {isCampaignLive(campaign) && <CampaignBar messages={campaign.messages} href={campaignHref(campaign.target)} color={campaign.color} icon={campaign.icon} />}
-      {store.demo && <div className={styles.demoBar}>Örnek mağaza</div>}
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <SiteMenu settings={settings} />

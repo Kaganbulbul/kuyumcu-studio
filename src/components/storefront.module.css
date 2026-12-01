@@ -10,6 +10,10 @@
   --line: #c7ceca;
   --product: #edeae5;
   --site: 1320px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
   --gutter: clamp(18px, 5vw, 74px);
   background: var(--page);
   color: var(--ink);
@@ -127,7 +131,6 @@
 @media (prefers-reduced-motion: reduce) { .productImage img { transition: none; } }
 
 /* Shared storefront surfaces below the selected Petrol campaign. */
-.demoBar { padding: 8px var(--gutter); background: var(--secondary); color: #fefffa; text-align: center; font-size: .8rem; }
 .headerAction, .filters a { display: inline-flex; align-items: center; justify-content: center; }
 .categorySection { background: #eff2ef; border-top: 1px solid var(--line); }
 .categorySection .collectionInner { padding-block: 27px 30px; }
@@ -368,3 +371,32 @@
   .campaign p, .typing i { animation: none; }
   .frame, .frameDots, .galleryItem img, .storefront .productImage .frame img { transition: none; }
 }
+
+/* Köşe ölçeği: küçük öğeler 8, düğme ve alanlar 12, kart ve paneller 18, filtre ve öneriler hap biçimi.
+   Ekranı boydan boya kaplayan şeritler düz kalır. */
+.skip, .versions a, .swatches, .searchResults a, .searchThumb, .bubbleProduct img, .preview .dialog blockquote { border-radius: var(--radius-sm); }
+.primary, .headerAction, .search input, .askButton, .whatsappButton, .legalNotice, .empty, .missingPhoto, .bubble, .bubbleProduct, .typing, .galleryThumbs button { border-radius: var(--radius); }
+.product, .categoryTile, .dialog, .assistantPanel, .galleryItem { border-radius: var(--radius-lg); }
+.filters button, .storefront .filters a, .assistantChips button, .scrollCue, .frameDots i { border-radius: var(--radius-pill); }
+.assistantChips .askButton { border-radius: var(--radius); }
+.iconButton, .galleryArrow, .close, .campaign button { border-radius: 50%; }
+.scrollCue { border: 1px solid var(--line); }
+.search input { border-radius: var(--radius) 0 0 var(--radius); }
+.search button { border-radius: 0 var(--radius) var(--radius) 0; }
+.drawer { border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.searchPanel { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+/* Kart, görselini kendisi kırpmaz; böylece klavye odak çizgisi kesilmez. */
+.storefront .productImage { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+.preview .productImage:focus-visible { outline-offset: -3px; }
+.categoryTile { overflow: hidden; }
+.product, .categoryTile { transition: box-shadow .2s ease, border-color .2s ease; }
+@media (hover: hover) { .product:hover, .categoryTile:hover { box-shadow: 0 10px 26px #212d321a; } }
+
+.assistantPanel { overflow: hidden; }
+.bubble { border-bottom-left-radius: 4px; }
+.bubble[data-from="visitor"] { border-bottom-left-radius: var(--radius); border-bottom-right-radius: 4px; }
+.assistantForm { align-items: center; gap: 6px; padding: 8px 10px; }
+.assistantForm input { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-pill); }
+.assistantForm .iconButton { width: 44px; height: 44px; }
+@media (prefers-reduced-motion: reduce) { .product, .categoryTile { transition: none; } }

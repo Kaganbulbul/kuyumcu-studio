@@ -1,4 +1,4 @@
-.panel { --page: #f4f6f4; --ink: #212d32; --muted: #4e595e; --accent: #0a4962; --line: #c7ceca; min-height: 100vh; background: var(--page); color: var(--ink); font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
+.panel { --page: #f4f6f4; --ink: #212d32; --muted: #4e595e; --accent: #0a4962; --line: #c7ceca; --radius-sm: 8px; --radius: 12px; --radius-lg: 18px; min-height: 100vh; background: var(--page); color: var(--ink); font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
 .panel h1, .panel h2 { font-family: "Iowan Old Style", Baskerville, "Palatino Linotype", Georgia, serif; font-weight: 600; letter-spacing: -.02em; }
 .panel h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.1; }
 .panel h2 { font-size: 1.5rem; line-height: 1.15; }
@@ -24,7 +24,7 @@
 .back { display: inline-flex; align-items: center; min-height: 44px; font-size: .92rem; }
 .form { display: grid; gap: 16px; margin-top: 18px; }
 .form label, .filters label { display: grid; gap: 5px; min-width: 0; font-size: .92rem; font-weight: 650; }
-.panel input:not([type="checkbox"], [type="radio"]), .panel select, .panel textarea { width: 100%; min-height: 46px; padding: 9px 11px; border: 1px solid #8a9490; border-radius: 0; background: #fff; color: var(--ink); font-family: inherit; font-size: 1rem; line-height: 1.4; }
+.panel input:not([type="checkbox"], [type="radio"]), .panel select, .panel textarea { width: 100%; min-height: 46px; padding: 9px 11px; border: 1px solid #8a9490; border-radius: var(--radius); background: #fff; color: var(--ink); font-family: inherit; font-size: 1rem; line-height: 1.4; }
 .form fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 14px 16px 16px; border: 1px solid var(--line); }
 .form legend { padding: 0 6px; font-weight: 650; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 14px; }
@@ -82,3 +82,10 @@
   .list li { grid-template-columns: 56px minmax(0, 1fr); }
   .rowActions { grid-column: 1 / -1; justify-content: flex-start; }
 }
+
+/* Köşe ölçeği vitrinle aynıdır. */
+.badges span { border-radius: 999px; }
+.thumb, .thumb img, .tableWrap, .links a { border-radius: var(--radius-sm); }
+.nav a, .primary, .secondary, .danger, .notice, .form fieldset, .facts div, .quick a, .photos img, .heroImage, .preview { border-radius: var(--radius); }
+.card { border-radius: var(--radius-lg); }
+.thumb { overflow: hidden; }
