@@ -50,32 +50,35 @@ export function Catalog({ products, whatsapp, website, category, query }: Contac
   );
 }
 
-export function ProductGrid(props: ContactSettings & { products: CatalogProduct[] }) {
+export function ProductGrid(props: ContactSettings & { products: CatalogProduct[]; prefetchCount?: number }) {
   return <div className={styles.products}><ProductCards {...props} /></div>;
 }
 
-export function ProductCards({ products, whatsapp, website }: ContactSettings & { products: CatalogProduct[] }) {
+export function ProductCards({ products, whatsapp, website, prefetchCount = 2 }: ContactSettings & {
+  products: CatalogProduct[];
+  prefetchCount?: number;
+}) {
   return (
     <>
-      {products.map((product) => {
+      {products.map((product, index) => {
         const detail = `/urun/${product.id}`;
         const specs = formatSpecs(product);
         const contact = productWhatsApp(whatsapp, website, product.id, product.name);
         return (
           <article className={styles.product} key={product.id}>
-            <Link href={detail} prefetch className={styles.productImage} aria-label={`${product.name} ürününü incele`}>
+            <Link href={detail} prefetch={index < prefetchCount} className={styles.productImage} aria-label={`${product.name} ürününü incele`}>
               <ProductFrames extra={product.photoIds.slice(1, 4).map((photo) => productPhotoUrl(product.id, photo, true))}>
                 <ProductImage {...product} />
               </ProductFrames>
             </Link>
             <div className={styles.productContent}>
               <p>{product.category}{product.material && ` · ${product.material}`}</p>
-              <h3><Link href={detail} prefetch>{product.name}</Link></h3>
+              <h3><Link href={detail} prefetch={false}>{product.name}</Link></h3>
               {specs && <p className={styles.productSpecs}>{specs}</p>}
               <p className={styles.productPrice}>{product.priceKurus === null ? "Fiyat sorunuz." : formatPrice(product.priceKurus)}</p>
               {contact ? (
                 <a className={styles.productAction} href={contact} aria-label={`${product.name} için WhatsApp’tan bilgi al`}>WhatsApp’tan sor</a>
-              ) : <Link className={styles.productAction} href={detail}>Ürünü incele</Link>}
+              ) : <Link className={styles.productAction} href={detail} prefetch={false}>Ürünü incele</Link>}
             </div>
           </article>
         );

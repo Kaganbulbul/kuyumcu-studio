@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef, useState, type PointerEvent } from "react";
 import styles from "./storefront.module.css";
 
-export function ProductGallery({ name, photos }: { name: string; photos: { full: string; small: string }[] }) {
+export function ProductGallery({ name, photos }: { name: string; photos: { full: string; mobile: string; small: string }[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
 
@@ -35,7 +35,17 @@ export function ProductGallery({ name, photos }: { name: string; photos: { full:
         >
           {photos.map((photo, position) => (
             <div className={styles.galleryItem} key={photo.full} onPointerMove={zoom} onPointerLeave={(event) => delete event.currentTarget.dataset.zoom}>
-              <Image src={photo.full} alt={position === 0 ? name : `${name}, ${position + 1}. fotoğraf`} fill unoptimized preload={position === 0} loading={position === 0 ? undefined : "lazy"} />
+              <picture>
+                <source media="(max-width: 600px) and (max-resolution: 2.5dppx) and (pointer: coarse)" srcSet={photo.mobile} />
+                <Image
+                  src={photo.full}
+                  alt={position === 0 ? name : `${name}, ${position + 1}. fotoğraf`}
+                  fill
+                  unoptimized
+                  loading={position === 0 ? "eager" : "lazy"}
+                  fetchPriority={position === 0 ? "high" : "low"}
+                />
+              </picture>
             </div>
           ))}
         </div>
@@ -54,7 +64,7 @@ export function ProductGallery({ name, photos }: { name: string; photos: { full:
         <div className={styles.galleryThumbs}>
           {photos.map((photo, position) => (
             <button type="button" key={photo.small} aria-label={`${position + 1}. fotoğrafı göster`} aria-current={position === index || undefined} onClick={() => show(position)}>
-              <Image src={photo.small} alt="" width={64} height={64} unoptimized />
+              <Image src={photo.small} alt="" width={64} height={64} unoptimized fetchPriority="low" />
             </button>
           ))}
         </div>

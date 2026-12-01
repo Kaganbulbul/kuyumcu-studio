@@ -7,7 +7,7 @@ import { ProductImage } from "@/components/product-image";
 import { StorefrontFrame } from "@/components/storefront-frame";
 import styles from "@/components/storefront.module.css";
 import { catalogHref } from "@/lib/catalog-filter";
-import { getCatalogProduct, getShopSettings, listCatalogProducts } from "@/lib/catalog-store";
+import { getCatalogProduct, getShopSettings, listRelatedProducts } from "@/lib/catalog-store";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
 import { productPhotoUrl } from "@/lib/photo-url";
@@ -25,11 +25,11 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
   const specs = formatSpecs(product);
   const price = product.priceKurus === null ? "Fiyat bilgisi için mağazaya danış." : formatPrice(product.priceKurus);
   const photos = product.photoIds.map((photo) => ({
-    full: productPhotoUrl(product.id, photo), small: productPhotoUrl(product.id, photo, true),
+    full: productPhotoUrl(product.id, photo),
+    mobile: productPhotoUrl(product.id, photo, "mobile"),
+    small: productPhotoUrl(product.id, photo, true),
   }));
-  const related = listCatalogProducts()
-    .filter((item) => item.id !== product.id && item.category === product.category)
-    .slice(0, 4);
+  const related = listRelatedProducts(product.id, product.category);
 
   return (
     <StorefrontFrame settings={settings} productId={product.id}>
@@ -69,7 +69,7 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
           <section className={styles.collection} aria-labelledby="related-title">
             <div className={styles.collectionInner}>
               <div className={styles.collectionTop}><h2 id="related-title">Aynı kategoriden</h2></div>
-              <ProductGrid products={related} whatsapp={whatsapp} website={website} />
+              <ProductGrid products={related} whatsapp={whatsapp} website={website} prefetchCount={0} />
             </div>
           </section>
         )}

@@ -3,6 +3,7 @@
 import { createCipheriv, createHmac, pbkdf2Sync, randomBytes, randomInt } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
+import { gzipSync } from "node:zlib";
 import sharp from "sharp";
 import { products as demoProducts } from "../src/lib/catalog.ts";
 import {
@@ -63,7 +64,11 @@ async function photoSet(product: CatalogProduct) {
   const photos = [];
   for (const bytes of originals) {
     const sized = (width: number, quality: number) => sharp(bytes).resize(width, width, { fit: "inside", withoutEnlargement: true }).webp({ quality }).toBuffer();
-    photos.push({ full: seal(await sized(1100, 80)), small: seal(await sized(480, 76)) });
+    photos.push({
+      full: seal(await sized(1100, 80)),
+      mobile: seal(await sized(780, 76)),
+      small: seal(await sized(480, 76)),
+    });
   }
   return photos;
 }
@@ -76,8 +81,12 @@ for (const product of catalog) {
   });
 }
 const heroBytes = content.hero.imageId === null ? undefined : getSiteImage(content.hero.imageId)?.bytes;
-const hero = seal(await sharp(heroBytes ?? readFileSync(new URL("../public/tasarim/petrol.webp", import.meta.url)))
-  .resize(1400, 1400, { fit: "inside", withoutEnlargement: true }).webp({ quality: 74 }).toBuffer());
+const heroSource = heroBytes ?? readFileSync(new URL("../public/tasarim/petrol.webp", import.meta.url));
+const hero = {
+  full: seal(await sharp(heroSource).resize(1400, 1400, { fit: "inside", withoutEnlargement: true }).webp({ quality: 74 }).toBuffer()),
+  mobile: seal(await sharp(heroSource).resize(820, 820, { fit: "inside", withoutEnlargement: true }).webp({ quality: 74 }).toBuffer()),
+};
+type ResponsivePhoto = Pick<typeof hero, "full" | "mobile">;
 
 const image = (path: string | undefined, alt: string) => path
   ? `<img data-gizli="${path}" alt="${html(alt)}" width="480" height="480">` : "";
@@ -215,9 +224,9 @@ const tiles = categories.map((category) => `
   <a class="categoryTile" href="?kategori=${encodeURIComponent(category)}#koleksiyon" data-tile="${category}"><span class="categoryImage">${image(items.find((item) => item.category === category)?.photos[0]?.small, "")}</span><span>${category}</span></a>`).join("");
 
 const pages = [
-  { path: "", html: page({ root: "./", title: "Lâl Kuyumculuk", script: filtersScript, main: `
+  { path: "", primary: hero, html: page({ root: "./", title: "Lâl Kuyumculuk", script: filtersScript, main: `
     <section class="hero" aria-labelledby="hero-title">
-      <div class="heroVisual"><img data-gizli="${hero}" alt="" width="1400" height="933"></div>
+      <div class="heroVisual"><img data-gizli="${hero.full}" data-mobile="${hero.mobile}" data-critical alt="" width="1400" height="933"></div>
       <div class="heroContent">
         ${content.hero.kicker ? `<p class="kicker"><span aria-hidden="true"></span> ${html(content.hero.kicker)}</p>` : ""}
         <h1 id="hero-title">${html(content.hero.title)}${content.hero.emphasis ? `<br><em>${html(content.hero.emphasis)}</em>` : ""}</h1>
@@ -246,10 +255,10 @@ const pages = [
   ...items.map((item) => {
     const related = items.filter((other) => other.id !== item.id && other.category === item.category).slice(0, 4);
     const message = encodeURIComponent(`Merhaba, ${item.name} ürünü hakkında bilgi alabilir miyim?`);
-    return { path: `urun/${item.id}/`, html: page({ root: "../../", title: `${item.name} · Lâl Kuyumculuk`, productId: item.id, main: `
+    return { path: `urun/${item.id}/`, primary: item.photos[0], html: page({ root: "../../", title: `${item.name} · Lâl Kuyumculuk`, productId: item.id, main: `
     <section class="productHero productHeroPhotos" aria-label="${html(item.name)} fotoğrafı">
       <div class="gallery"><div class="galleryStage">
-        <div class="galleryTrack" role="group" aria-label="${html(item.name)} fotoğrafları" tabindex="0">${item.photos.map((photo, index) => `<div class="galleryItem"><img data-gizli="${photo.full}" alt="${html(item.name)}${index ? `, ${index + 1}. fotoğraf` : ""}" width="1100" height="1100"></div>`).join("")}</div>
+        <div class="galleryTrack" role="group" aria-label="${html(item.name)} fotoğrafları" tabindex="0">${item.photos.map((photo, index) => `<div class="galleryItem"><img data-gizli="${photo.full}" data-mobile="${photo.mobile}" ${index === 0 ? "data-critical" : ""} alt="${html(item.name)}${index ? `, ${index + 1}. fotoğraf` : ""}" width="1100" height="1100"></div>`).join("")}</div>
         ${item.photos.length > 1 ? `<button type="button" class="galleryArrow" data-side="left" aria-label="Önceki fotoğraf">${left}</button><button type="button" class="galleryArrow" data-side="right" aria-label="Sonraki fotoğraf">${right}</button>` : ""}
       </div>${item.photos.length > 1 ? `<div class="galleryThumbs">${item.photos.map((photo, index) => `<button type="button" aria-label="${index + 1}. fotoğrafı göster">${image(photo.small, "")}</button>`).join("")}</div>` : ""}</div>
       <a class="scrollCue" href="#aciklama">Ürün açıklaması ${icon('<path d="m5 9 7 7 7-7"/>')}</a>
@@ -264,13 +273,13 @@ const pages = [
     </section>
     ${related.length ? `<section class="collection" aria-labelledby="related-title"><div class="collectionInner"><div class="collectionTop"><h2 id="related-title">Aynı kategoriden</h2></div><div class="products">${related.map((other) => card(other, "../../")).join("")}</div></div></section>` : ""}` }) };
   }),
-  { path: "kvkk/", html: page({ root: "../", title: "KVKK aydınlatma metni · Lâl Kuyumculuk", className: "legal", main: `
+  { path: "kvkk/", primary: undefined, html: page({ root: "../", title: "KVKK aydınlatma metni · Lâl Kuyumculuk", className: "legal", main: `
     <h1>KVKK aydınlatma metni</h1><p class="legalNotice" role="note">${kvkkDraftNotice}</p>
     ${kvkkSections(settings, "GitHub Pages hizmetini sağlayan GitHub ile paylaşılır").map(({ title, paragraphs = [], items: list = [] }) => `<section><h2>${title}</h2>${paragraphs.map((text) => `<p>${html(text)}</p>`).join("")}${list.length ? `<ul>${list.map((text) => `<li>${html(text)}</li>`).join("")}</ul>` : ""}</section>`).join("")}` }) },
 ];
 
 const gate = read("./demo-gate.js");
-function lockedPage(root: string, sealed: string) {
+function lockedPage(root: string, sealed: string, primary?: ResponsivePhoto) {
   return `<!doctype html>
 <html lang="tr">
 <head>
@@ -294,18 +303,19 @@ function lockedPage(root: string, sealed: string) {
   <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>Vitrini aç</button></form>
   <p role="alert"></p><noscript>Vitrini açmak için JavaScript gerekir.</noscript>
 </main>
-<script type="application/json" id="kilit">${json({ root, page: sealed, salt: salt.toString("base64"), iterations })}</script>
+<script type="application/json" id="kilit">${json({ root, page: sealed, primary: primary && { full: primary.full, mobile: primary.mobile }, salt: salt.toString("base64"), iterations })}</script>
 <script>${gate}</script>
 </body>
 </html>
 `;
 }
 const shells = new Set<string>();
-for (const { path, html: source } of pages) {
-  const sealed = seal(Buffer.from(source));
+for (const { path, html: source, primary } of pages) {
+  // The static host cannot apply HTTP compression after encryption.
+  const sealed = seal(gzipSync(source));
   const depth = path.split("/").filter(Boolean).length;
   mkdirSync(new URL(path, output), { recursive: true });
-  writeFileSync(new URL(`${path}index.html`, output), lockedPage(depth ? "../".repeat(depth) : "./", sealed));
+  writeFileSync(new URL(`${path}index.html`, output), lockedPage(depth ? "../".repeat(depth) : "./", sealed, primary));
   shells.add(`${path}index.html`);
 }
 for (const file of readdirSync(output, { recursive: true, encoding: "utf8" })) {

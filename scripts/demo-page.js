@@ -12,15 +12,21 @@ function openImage(path) {
 function showImage(image, path) {
   return openImage(path).then((url) => { image.src = url; }, () => opened.delete(path));
 }
+function imagePath(image) {
+  return (window.lalDemo.mobile && image.dataset.mobile) || image.dataset.gizli;
+}
 const nearby = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) {
     if (!isIntersecting) continue;
     nearby.unobserve(target);
     // İndirilemeyen görsel yeniden izlemeye alınır, ekrandaysa tekrar denenir.
-    void showImage(target, target.dataset.gizli).then(() => target.getAttribute("src") || setTimeout(() => nearby.observe(target), 5000));
+    void showImage(target, imagePath(target)).then(() => target.getAttribute("src") || setTimeout(() => nearby.observe(target), 5000));
   }
-}, { rootMargin: "500px" });
-window.watchImages = (scope) => scope.querySelectorAll("img[data-gizli]").forEach((image) => nearby.observe(image));
+}, { rootMargin: "240px 0px" });
+window.watchImages = (scope) => scope.querySelectorAll("img[data-gizli]:not([src]):not([data-critical])").forEach((image) => nearby.observe(image));
+document.querySelectorAll("img[data-critical]").forEach((image) => {
+  void showImage(image, imagePath(image)).then(() => image.getAttribute("src") || nearby.observe(image));
+});
 window.watchImages(document);
 
 const campaign = document.querySelector(".campaign");

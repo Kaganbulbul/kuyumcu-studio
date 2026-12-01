@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import sharp from "sharp";
-import { applyCatalogQuote, recordQuoteFailure } from "../src/lib/catalog-store.ts";
+import { applyCatalogQuote, getSiteContent, recordQuoteFailure } from "../src/lib/catalog-store.ts";
 
 const probe = createServer();
 probe.listen(0, "127.0.0.1");
@@ -83,7 +83,8 @@ try {
   assert.equal((await products()).length,22);
 
   const draft = formWith(fields);
-  draft.append("photos", new Blob([png], {type:"image/png"}), "test.png");
+  const cover = await sharp({ create: { width: 1200, height: 900, channels: 3, background: "#c9a14a" } }).png().toBuffer();
+  draft.append("photos", new Blob([cover], {type:"image/png"}), "test.png");
   draft.append("photos", new Blob([png], {type:"image/png"}), "ikinci.png");
   const saveDraft = await submit(editor, "grams", draft);
   assert.equal(saveDraft.status,303);
@@ -97,6 +98,10 @@ try {
   const privatePhoto = await get("/urun-fotografi/" + id, true);
   assert.equal(privatePhoto.headers.get("content-type"),"image/webp");
   assert.match(privatePhoto.headers.get("cache-control") ?? "",/no-store/);
+  const privateMobile = await get(`/urun-fotografi/${id}?boyut=orta`, true);
+  assert.equal(privateMobile.status, 200);
+  assert.match(privateMobile.headers.get("cache-control") ?? "", /no-store/);
+  assert.equal((await get(`/urun-fotografi/${id}?boyut=orta`)).status, 404);
 
   const update = await (await get("/panel?urun=" + id, true)).text();
   const publishFields = {...fields,id,revision:1,published:"on"};
@@ -111,6 +116,13 @@ try {
   const namedPhoto = await get(`/urun-fotografi/${id}?foto=${item.photoIds[1]}&boyut=kucuk`);
   assert.equal(namedPhoto.status,200);
   assert.match(namedPhoto.headers.get("cache-control") ?? "",/immutable/);
+  const mobilePhoto = await get(`/urun-fotografi/${id}?foto=${item.photoIds[0]}&boyut=orta`);
+  assert.equal(mobilePhoto.status, 200);
+  assert.equal(mobilePhoto.headers.get("content-type"), "image/webp");
+  assert.equal((await sharp(Buffer.from(await mobilePhoto.arrayBuffer())).metadata()).width, 820);
+  const tilePhoto = await get(`/urun-fotografi/${id}?foto=${item.photoIds[0]}&boyut=mini`);
+  assert.equal(tilePhoto.status, 200);
+  assert.equal((await sharp(Buffer.from(await tilePhoto.arrayBuffer())).metadata()).width, 340);
   assert.equal((await get(`/urun-fotografi/gram-altin?foto=${item.photoIds[1]}`)).status,404);
   assert.equal((await get(`/urun-fotografi/${id}?foto=x`)).status,404);
   assert.equal((await get("/urun-fotografi/" + id)).status,200);
@@ -180,8 +192,14 @@ try {
   const campaign = formWith({ active: "on", target: "kategori:Setler", startsOn: "", endsOn: "", color: "#1d7a46", icon: "kalp" });
   campaign.append("message", "Test kampanyası"); campaign.append("message", ""); campaign.append("message", "İkinci duyuru");
   assert.match((await submit(campaignForm, "endsOn", campaign)).headers.get("location") ?? "", /content-saved/);
-  const hero = await submit(await panelPage("vitrin"), "emphasis", formWith({ kicker: "", title: "Yeni <b>başlık</b>", emphasis: "", description: "", button: "Gör" }));
+  const heroForm = formWith({ kicker: "", title: "Yeni <b>başlık</b>", emphasis: "", description: "", button: "Gör" });
+  heroForm.set("image", new Blob([cover], { type: "image/png" }), "vitrin.png");
+  const hero = await submit(await panelPage("vitrin"), "emphasis", heroForm);
   assert.match(hero.headers.get("location") ?? "", /content-saved/);
+  const heroSource = encodeURIComponent(`/vitrin-gorseli/${getSiteContent().hero.imageId}`);
+  const heroImage = await get(`/_next/image?url=${heroSource}&w=32&q=75`);
+  assert.equal(heroImage.status, 200);
+  assert.equal((await sharp(Buffer.from(await heroImage.arrayBuffer())).metadata()).width, 32);
   const replies = formWith({ active: "on", greeting: "Test karşılama", fallback: "Test yönlendirme" });
   replies.append("question", "Test sorusu?"); replies.append("keywords", "test"); replies.append("answer", "{adres}");
   assert.match((await submit(await panelPage("whatsapp"), "greeting", replies)).headers.get("location") ?? "", /content-saved/);

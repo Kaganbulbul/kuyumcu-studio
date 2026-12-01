@@ -291,6 +291,17 @@ export function getCatalogProduct(id: string) {
   });
 }
 
+export function listRelatedProducts(id: string, category: string) {
+  return withCatalog((db) => {
+    const rows = db.prepare(`
+      SELECT ${publicProductFields} FROM products
+      WHERE published = 1 AND category = ? AND id <> ?
+      ORDER BY rowid LIMIT 4
+    `).all(category, id);
+    return rows.map((row) => readProduct<CatalogProduct>(row));
+  });
+}
+
 export function applyCatalogQuote(quoteKurusPerGram: number, observedAt: string) {
   if (!Number.isSafeInteger(quoteKurusPerGram) || quoteKurusPerGram <= 0 ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(observedAt) ||

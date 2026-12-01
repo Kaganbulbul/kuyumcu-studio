@@ -21,7 +21,7 @@
   <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>Vitrini aç</button></form>
   <p role="alert"></p><noscript>Vitrini açmak için JavaScript gerekir.</noscript>
 </main>
-<script type="application/json" id="kilit">{"root":"../../","page":"g/0a5f1cf31c91b3d73e7000c3.bin","salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
+<script type="application/json" id="kilit">{"root":"../../","page":"g/475968484b25712b8f5dbab5.bin","primary":{"full":"g/b74e002b5114efb98be0066b.bin","mobile":"g/844b288990abd424f8ca9f94.bin"},"salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
 <script>// Kilit ekranı. Parola doğruysa sayfanın şifreli hâlini açar ve kendisiyle değiştirir.
 (() => {
   const config = JSON.parse(document.getElementById("kilit").textContent);
@@ -29,6 +29,7 @@
   const form = document.querySelector("form");
   const input = form.querySelector("input");
   const status = document.querySelector("[role=alert]");
+  const mobile = matchMedia("(max-width: 600px) and (max-resolution: 2.5dppx)").matches;
   const fromText = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
   const toText = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
   const read = (store) => { try { return store(); } catch { return null; } };
@@ -37,11 +38,11 @@
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password.trim().toLowerCase()), "PBKDF2", false, ["deriveBits"]);
     return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: fromText(config.salt), iterations: config.iterations }, base, 256);
   }
-  async function download(path, fresh) {
+  async function download(path, fresh, priority) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20_000);
     try {
-      const response = await fetch(config.root + path, { signal: controller.signal, cache: fresh ? "reload" : "default" });
+      const response = await fetch(config.root + path, { signal: controller.signal, cache: fresh ? "reload" : "default", priority });
       if (!response.ok) throw new Error(String(response.status));
       return new Uint8Array(await response.arrayBuffer());
     } finally {
@@ -49,11 +50,11 @@
     }
   }
   // Mobil bağlantıda istekler kopabildiği için her dosya birkaç kez denenir.
-  async function load(key, path) {
+  async function load(key, path, priority = "low") {
     let bytes;
     for (let attempt = 0; !bytes; attempt += 1) {
       try {
-        bytes = await download(path, attempt > 0);
+        bytes = await download(path, attempt > 0, priority);
       } catch {
         if (attempt === 3) throw new Error("network");
         await new Promise((resolve) => setTimeout(resolve, 600 * 2 ** attempt));
@@ -63,10 +64,18 @@
   }
   async function unlock(raw) {
     const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-    const html = new TextDecoder().decode(await load(key, config.page));
+    const page = load(key, config.page, "high");
+    const primary = config.primary?.[mobile ? "mobile" : "full"];
+    const image = primary && load(key, primary, "high").catch(() => null);
+    const decrypted = await page;
+    const unzipped = new Blob([decrypted]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const html = await new Response(unzipped).text();
     read(() => localStorage.setItem(storageKey, toText(raw)));
     window.lalDemo = {
-      load: (path) => load(key, path),
+      mobile,
+      async load(path) {
+        return (path === primary && await image) || load(key, path, path === primary ? "high" : "low");
+      },
       lock() { read(() => localStorage.removeItem(storageKey)); location.reload(); },
     };
     document.open();
@@ -94,6 +103,11 @@
     if (!globalThis.crypto?.subtle) {
       document.body.dataset.state = "locked";
       status.textContent = "Bu tarayıcı güvenli bağlantı olmadan sayfayı açamıyor.";
+      return;
+    }
+    if (typeof DecompressionStream !== "function") {
+      document.body.dataset.state = "locked";
+      status.textContent = "Vitrini açmak için tarayıcını güncelle.";
       return;
     }
     const link = location.hash.match(/^#anahtar=(.+)$/);

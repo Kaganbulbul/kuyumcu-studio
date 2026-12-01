@@ -13,24 +13,24 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const filter = readCatalogFilter(await searchParams);
   const settings = getShopSettings();
   const products = listCatalogProducts();
-  const { hero, bestSellers } = getSiteContent();
+  const content = getSiteContent();
+  const { hero, bestSellers } = content;
   const favorites = bestSellers.active && !filter.category && !filter.query ? listBestSellers(products) : [];
   const featuredCategories = categories.map((name) => ({
     name, product: products.find((product) => product.category === name),
   }));
 
   return (
-    <StorefrontFrame settings={settings}>
+    <StorefrontFrame settings={settings} content={content}>
       <main id="icerik">
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroVisual}>
             <Image
               src={hero.imageId === null ? "/tasarim/petrol.webp" : `/vitrin-gorseli/${hero.imageId}`}
               alt={hero.imageId === null ? "Petrol mavisi kumaş üzerinde altın bilezikler takan bir el" : ""}
-              unoptimized={hero.imageId !== null}
               fill
               preload
-              sizes="(max-width: 760px) 100vw, (max-width: 1320px) 58vw, 765px"
+              sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1320px) 58vw, 765px"
             />
           </div>
           <div className={styles.heroContent}>
@@ -46,8 +46,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <h2 id="category-title">Kategorileri keşfet</h2>
             <div className={styles.categoryTiles}>
               {featuredCategories.map(({ name, product }) => (
-                <Link href={catalogHref(name)} className={styles.categoryTile} key={name}>
-                  <span className={styles.categoryImage}>{product && <ProductImage {...product} decorative />}</span>
+                <Link href={catalogHref(name)} prefetch={false} className={styles.categoryTile} key={name}>
+                  <span className={styles.categoryImage}>{product && <ProductImage {...product} decorative tile />}</span>
                   <span>{name}</span>
                 </Link>
               ))}
