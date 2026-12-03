@@ -4,7 +4,7 @@ import { shopNotice } from "@/lib/chat-engine";
 import { isNoticeConfigured } from "@/lib/whatsapp-notify";
 import { categoryNameLimit, listCategoryCounts, listPriceChanges, listRequests, type AdminProduct, type ShopSettings } from "@/lib/catalog-store";
 import { formatPrice } from "@/lib/format-price";
-import { customMarginCategories, defaultMarginBasisPoints, evaluatePrice, marginBandBasisPoints } from "@/lib/pricing";
+import { customMarginCategories, evaluatePrice, toleranceMillesimal } from "@/lib/pricing";
 import {
   assistantReplyLimit, campaignIcons, campaignMessageLimit, campaignTargets, isCampaignLive,
   type AssistantContent, type BestSellerContent, type Campaign, type HeroContent, type SiteContent,
@@ -324,7 +324,7 @@ export async function PriceSection({ margin, rateKurus }: { margin: number; rate
       <div className={styles.cardTop}><h2>Gram altın ve sarrafiye kâr payı</h2><p className={styles.badges}><span>{`Şu an ${percent(margin)}`}</span></p></div>
       <p className={styles.hint}>
         {customMarginCategories.join(" ve ")} gruplarındaki ürünlerin fiyatı, has altın kuruyla hesaplanan baz fiyatın üzerine bu oran eklenerek bulunur.
-        Diğer ürün grupları {percent(defaultMarginBasisPoints)} ile fiyatlanır.
+        İşçilikli ürünlere yüzde eklenmez: fiyatları gram × (ayar + ek milyem) × has altın kurudur, kâr ek milyemle belirlenir.
       </p>
       <form action={saveMargin} className={styles.form}>
         <label>Kâr payı (%)
@@ -333,7 +333,7 @@ export async function PriceSection({ margin, rateKurus }: { margin: number; rate
         </label>
         <p id="margin-help" className={styles.hint}>
           0 ile 20 arasında yazın, örneğin 3 veya 2,5. Kaydettiğinizde bu iki gruptaki fiyatlar güncel kurla hemen yeniden hesaplanır.
-          Sonrasında fiyat, kur değişip oran hedeften {(marginBandBasisPoints / 100).toLocaleString("tr-TR")} puandan fazla saparsa veya 10 dakikalık yenilemede güncellenir.
+          Kur her ziyarette okunur. Fiyat hedeften {toleranceMillesimal} milyemden fazla saparsa hemen, değilse 10 dakikalık yenilemede güncellenir.
           {example !== null && <> Şu anki oranla 1 gram 24 ayar (995) altın: {formatPrice(example)}.</>}
         </p>
         <SubmitButton>Kâr payını kaydet</SubmitButton>

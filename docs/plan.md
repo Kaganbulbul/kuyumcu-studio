@@ -6,8 +6,9 @@ Yerel kuyumculara, kendi ürünlerini yönetebilecekleri ve müşterileri WhatsA
 
 - İlk sürüm vitrin ve WhatsApp yönlendirmesi içerir. Pilot olumlu giderse çevrimiçi satış değerlendirilir.
 - Ürünleri kuyumcu kendi panelinden günceller.
-- Vitrin fiyatı 10 dakikada bir, eşik beklenmeden Ozan Döviz HAS ALTIN /TL satış kuruyla %3 hedefe çekilir. Böylece fiyat hedefe yalnızca eşiğin dip noktasından dönmez.
-- Kur 10 dakikadan sık okunursa aradaki okumalarda oran %2,5’in altına iner veya %3,5’in üstüne çıkarsa fiyat hemen %3 hedefe çekilir.
+- Canlı kur Ozan Döviz HAS ALTIN /TL satış sütunundan okunur (demo için; ileride ücretli API alınacak). Vitrin her ziyarette, en fazla 15 saniyede bir kuru okur ve fiyatı göstermeden önce kontrol eder.
+- İşçilikli ürünlerde yüzde eklenmez; kâr ek milyemle belirlenir. Gram altın ve sarrafiye grubunda has fiyatın üstüne kuyumcunun panelden seçtiği yüzde eklenir.
+- Ani kur değişimlerine karşı sapma payı 3 milyemdir: 585 + 300 milyemli bir ürün güncel kurla hiçbir zaman 585 + 297 milyemin altında fiyat göstermez. Fiyat hedeften 3 milyemden fazla saparsa hemen, aksi halde 10 dakikada bir hedefe çekilir.
 - İş modeli tek seferlik site satışı ve ihtiyaç halinde bakım hizmetidir.
 - Vitrinde panelden yönetilen kampanya şeridi, çok satanlar bölümü, üstüne gelince değişen ürün kareleri ve sağ altta WhatsApp düğmesi bulunur.
 - Müşteri demosu parola korumalı yayımlanır.
@@ -30,20 +31,19 @@ Yerel demo, örnek vitrin, kategori filtresi, ürün detayları, katalog ve sağ
 
 ## Milyem ve kur hesabı
 
-Kaynak, kullanıcının paylaştığı el yazısı not ve iki eşikli güncelleme açıklamasıdır. Örnek kur 6.100 TL/gramdır. 300 milyem ürünün ayar katsayısına 0,300 olarak eklenir. %3 hedef ise nottaki “has fiyatından %3 eklesin” ifadesine göre has kura uygulanan ayrı bir artıştır.
+Kaynak, kullanıcının paylaştığı el yazısı not ve iki eşikli güncelleme açıklamasıdır; 3 Aralık 2026'da kullanıcı işçilikli ürünlerden %3'ü kaldırıp eşiği 3 milyem yaptı. Örnek kur 6.100 TL/gramdır. 300 milyem ürünün ayar katsayısına 0,300 olarak eklenir.
 
 - Baz fiyat = gram × (ayar milyemi + ek ürün milyemi) ÷ 1.000 × güncel ham has altın kuru.
-- Hedef vitrin fiyatı = baz fiyat × 1,03.
-- Mevcut fiyatın güncel baza göre farkı = (yayındaki vitrin fiyatı ÷ güncel baz fiyat − 1) × 100. Yüzdenin paydası baz fiyattır. Bu yorum, kurun üzerine %3 eklenmesiyle aynı sonucu verir.
-- Fark %2,5’in altında veya %3,5’in üstündeyse hedef vitrin fiyatı hesaplanıp yayımlanır. %2,5 ve %3,5 dahil aralıkta yayındaki fiyat bir sonraki 10 dakikalık yenilemeye kadar korunur.
-- Gram altın ve sarrafiye grubu için %3 yerine kuyumcunun panelde (Kur ve fiyat) belirlediği kâr payı kullanılır. Varsayılan %3, izin verilen aralık %0–20'dir ve en fazla iki ondalık girilebilir. Eşik aralığı bu orana göre ±0,5 puan kayar. Oran kaydedildiğinde bu iki gruptaki fiyatlar güncel kurla hemen yeniden hesaplanır ve değişiklik kaydına "Kâr payı değişti" nedeniyle yazılır. Diğer gruplar %3'te kalır.
+- İşçilikli ürünlerde hedef vitrin fiyatı = baz fiyat.
+- Gram altın ve sarrafiye grubunda hedef vitrin fiyatı = baz fiyat × (1 + kâr payı). Kâr payını kuyumcu panelde (Kur ve fiyat) belirler. Varsayılan %3, izin verilen aralık %0–20'dir ve en fazla iki ondalık girilebilir. Oran kaydedildiğinde bu iki gruptaki fiyatlar güncel kurla hemen yeniden hesaplanır ve değişiklik kaydına "Kâr payı değişti" nedeniyle yazılır.
+- Sapma payı = gram × 3 ÷ 1.000 × güncel kur. Yayındaki fiyat hedefin bu kadar altına iner veya üstüne çıkarsa hedef fiyat hemen yayımlanır. Aralıktaki fiyat bir sonraki 10 dakikalık yenilemeye kadar korunur.
 
-| Ürün örneği | Baz fiyat | %3 hedef fiyat, iki ondalıkla gösterim |
+| Ürün örneği | Hedef fiyat | Sapma payı (3 milyem) |
 |---|---:|---:|
-| 22 ayar, 7 g, 916 + 300 milyem | 51.923,20 TL | 53.480,90 TL |
-| 14 ayar, 5 g, 585 + 300 milyem | 26.992,50 TL | 27.802,28 TL |
+| 22 ayar, 7 g, 916 + 300 milyem | 51.923,20 TL | 128,10 TL |
+| 14 ayar, 5 g, 585 + 300 milyem | 26.992,50 TL | 91,50 TL |
 
-22 ayar örneğinde 6.100 TL kurla belirlenen fiyat üzerinden, kur 6.200 TL’ye çıkarsa fark yaklaşık %1,34 olur ve hedef fiyat 54.357,63 TL’ye çıkar. Kur bunun yerine 6.000 TL’ye düşerse fark yaklaşık %4,72 olur ve hedef fiyat 52.604,16 TL’ye düşer. Her iki senaryo aynı başlangıç fiyatından bağımsız hesaplanır.
+22 ayar örneğinde 6.100 TL kurla belirlenen fiyat üzerinden, kur 6.200 TL’ye çıkarsa fiyat 3 milyemlik taban olan 52.644,20 TL'nin altında kalır ve hedef 52.774,40 TL'ye çıkar. Kur bunun yerine 6.000 TL’ye düşerse fiyat sapma payının üstüne çıkar ve hedef 51.072,00 TL'ye düşer. Her iki senaryo aynı başlangıç fiyatından bağımsız hesaplanır.
 
 ### Demo katalog girdileri
 

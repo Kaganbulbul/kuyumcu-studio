@@ -1,4 +1,3 @@
-import { after } from "next/server";
 import { applyCatalogQuote, getQuoteStatus, recordQuoteFailure } from "./catalog-store";
 import { fetchHasAltinSalesQuote } from "./ozan-doviz";
 
@@ -16,18 +15,16 @@ export async function refreshPrices() {
   return { ...result, quoteKurusPerGram, observedAt: startedAt };
 }
 
-// Scheduled calls are not reliable on free hosting, so visits also check the quote:
-// at most once a minute in the background, and before rendering once prices are 10 minutes old.
-const backgroundAfterMs = 60 * 1000;
-const waitAfterMs = 10 * 60 * 1000;
+// Visits read the live quote before rendering, at most every 15 seconds, so a sudden rise
+// can never leave a price below its tolerance. Scheduled calls are only a backup.
+const checkEveryMs = 15 * 1000;
 let running: Promise<void> | undefined;
 
 export async function keepPricesFresh() {
   if (process.env.KUYUMCU_VISIT_QUOTES === "off") return; // tests use a fixed quote
   const { lastCheck } = await getQuoteStatus();
   const age = lastCheck ? Date.now() - Date.parse(lastCheck.startedAt) : Infinity;
-  if (age < backgroundAfterMs) return;
+  if (age < checkEveryMs) return;
   running ??= refreshPrices().then(() => undefined, () => undefined).finally(() => { running = undefined; });
-  if (age >= waitAfterMs) await running;
-  else after(() => running);
+  await running;
 }

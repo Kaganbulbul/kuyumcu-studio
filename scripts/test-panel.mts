@@ -110,7 +110,7 @@ try {
   assert.match(savePublish.headers.get("location") ?? "",/notice=saved/);
   const item = (await products()).find(p=>p.id===id);
   assert.ok(item);
-  assert.equal(item.priceKurus,5348090);
+  assert.equal(item.priceKurus,5192320);
   assert.equal(item.hasPhoto,true);
   assert.equal(item.photoIds.length,2);
   const namedPhoto = await get(`/urun-fotografi/${id}?foto=${item.photoIds[1]}&boyut=kucuk`);
@@ -147,7 +147,7 @@ try {
   assert.match(home, /Kategorileri keşfet/);
   assert.match(home, /Koleksiyonda ara/);
   assert.match(detail, /Bulunduğun yer/);
-  assert.match(detail, /53\.480,90/);
+  assert.match(detail, /51\.923,20/);
   assert.match(detail, /22 ayar · 7 g/);
   assert.match(home, /22 ayar · 7 g/);
   assert.match(home, /24 ayar · 1 g/);
@@ -185,7 +185,7 @@ try {
   assert.equal((await products()).find(p=>p.id==="gram-altin")?.priceKurus, 625159);
   assert.equal((await products()).find(p=>p.id==="ceyrek-altin")?.priceKurus, 1009467);
 
-  // Gram altın ve sarrafiye kâr payı panelden değişir, diğer gruplar %3'te kalır.
+  // Gram altın ve sarrafiye kâr payı panelden değişir, işçilikli ürünler kâr payı almaz.
   const priceOf = async (productId: string) => (await products()).find(p=>p.id===productId)?.priceKurus;
   const ringBefore = await priceOf("ince-halka");
   const pricePanel = await (await get("/panel?bolum=fiyat", true)).text();
@@ -315,7 +315,7 @@ try {
   const beforeQuote = await (await get(editorPath, true)).text();
   assert.doesNotMatch(beforeQuote, devClient);
   assert.match(beforeQuote, /Mağaza paneli/);
-  assert.match(beforeQuote, /53\.480,90/);
+  assert.match(beforeQuote, /51\.923,20/);
   const actionBeforeQuote = formAction(beforeQuote);
   assert.ok(actionBeforeQuote);
 
@@ -328,24 +328,24 @@ try {
     const afterQuote = await afterQuoteResponse.text();
     assert.match(afterQuote, /Mağaza paneli/);
     assert.doesNotMatch(afterQuote, /ozan/i);
-    assert.match(afterQuote, /54\.357,63/);
+    assert.match(afterQuote, /52\.774,40/);
     assert.match(afterQuote, /Son kur okuması başarısız/);
     assert.doesNotMatch(afterQuote, devClient);
     assert.equal(formAction(afterQuote), actionBeforeQuote);
   }
   const currentPrice = async () => (await products()).find(p=>p.id===id)?.priceKurus;
-  // Inside the band and before ten minutes: keep.
+  // Within 3 millesimal of the target and before ten minutes: keep.
   await applyCatalogQuote(621000, "2026-11-30T00:05:01.000Z");
-  assert.equal(await currentPrice(), 5435763);
+  assert.equal(await currentPrice(), 5277440);
   // Ten minutes after the last refresh: back to the target, even at an unchanged rate.
   await applyCatalogQuote(621000, "2026-11-30T00:10:01.000Z");
-  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 621000 * 1.03));
+  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 621000));
   // A large move before the next refresh still crosses the threshold.
   await applyCatalogQuote(635000, "2026-11-30T00:12:01.000Z");
-  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 635000 * 1.03));
+  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 635000));
   // A falling rate also returns to the target at the next refresh.
   await applyCatalogQuote(634000, "2026-11-30T00:20:01.000Z");
-  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 634000 * 1.03));
+  assert.equal(await currentPrice(), Math.round(7 * 1.216 * 634000));
   const afterPublish = await (await get(editorPath, true)).text();
   const archive = await submit(afterPublish, "grams", formWith({...fields,id,revision:2}));
   assert.match(archive.headers.get("location") ?? "",/notice=saved/);

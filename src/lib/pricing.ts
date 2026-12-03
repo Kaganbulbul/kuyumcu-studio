@@ -1,14 +1,19 @@
-/** Default markup over the base price, in basis points (300 = %3). */
+/** Default markup of the gram gold and coin groups over the base price, in basis points (300 = %3). */
 export const defaultMarginBasisPoints = 300;
-/** The published price is kept while it stays this close to the target markup (50 = 0,5 puan). */
-export const marginBandBasisPoints = 50;
+/** Crafted jewellery adds no markup: its profit comes from the additional millesimal. */
+export const craftedMarginBasisPoints = 0;
+/**
+ * The published price is kept while it stays within this many millesimal of the target,
+ * so a 585 + 300 product never shows less than 585 + 297 at the current quote.
+ */
+export const toleranceMillesimal = 3;
 /** Highest markup the panel accepts (2.000 = %20). */
 export const marginLimitBasisPoints = 2000;
-/** Product groups whose markup the shop sets in the panel. Other groups use the default. */
+/** Product groups whose markup the shop sets in the panel. Other groups add no markup. */
 export const customMarginCategories: readonly string[] = ["Gram altın", "Sarrafiye grubu"];
 
 export function marginFor(category: string, customMarginBasisPoints: number) {
-  return customMarginCategories.includes(category) ? customMarginBasisPoints : defaultMarginBasisPoints;
+  return customMarginCategories.includes(category) ? customMarginBasisPoints : craftedMarginBasisPoints;
 }
 
 export interface PriceInputs {
@@ -16,7 +21,7 @@ export interface PriceInputs {
   purityMillesimal: number;
   additionalMillesimal: number;
   quoteKurusPerGram: number;
-  /** Markup over the base price, in basis points. Defaults to %3. */
+  /** Markup over the base price, in basis points. Defaults to none. */
   marginBasisPoints?: number;
   publishedPriceKurus?: number;
   /** Return to the target price even when the published price is inside the band. */
@@ -28,7 +33,7 @@ export function evaluatePrice({
   purityMillesimal,
   additionalMillesimal,
   quoteKurusPerGram,
-  marginBasisPoints = defaultMarginBasisPoints,
+  marginBasisPoints = craftedMarginBasisPoints,
   publishedPriceKurus,
   recenter = false,
 }: PriceInputs) {
@@ -66,11 +71,12 @@ export function evaluatePrice({
   }
 
   const comparablePrice = BigInt(publishedPriceKurus) * denominator;
-  const band = BigInt(marginBandBasisPoints);
-  if (comparablePrice < baseNumerator * (target - band)) {
+  // The tolerance in the same units as baseNumerator * target: grams x millesimal x quote x ratio.
+  const tolerance = BigInt(weightMilligrams) * BigInt(toleranceMillesimal) * BigInt(quoteKurusPerGram) * BigInt(10000);
+  if (comparablePrice < baseNumerator * target - tolerance) {
     return { action: "increase", priceKurus: targetPriceKurus } as const;
   }
-  if (comparablePrice > baseNumerator * (target + band)) {
+  if (comparablePrice > baseNumerator * target + tolerance) {
     return { action: "decrease", priceKurus: targetPriceKurus } as const;
   }
   if (recenter && publishedPriceKurus !== targetPriceKurus) {
