@@ -4,7 +4,6 @@ import { store } from "@/lib/catalog";
 import { getSiteContent, listCategories, type ShopSettings } from "@/lib/catalog-store";
 import { catalogHref } from "@/lib/catalog-filter";
 import { isCampaignLive } from "@/lib/site-content";
-import { AdminBar } from "./admin-bar";
 import { Assistant } from "./assistant";
 import { CampaignBar } from "./campaign-bar";
 import { SiteMenu } from "./site-menu";
@@ -27,7 +26,6 @@ export async function StorefrontFrame({ children, settings, productId, content }
   return (
     <div className={`${styles.preview} ${styles.storefront}`}>
       <a className={styles.skip} href="#icerik">İçeriğe geç</a>
-      <AdminBar productId={productId} />
       {isCampaignLive(campaign) && <CampaignBar messages={campaign.messages} href={campaignHref(campaign.target)} color={campaign.color} icon={campaign.icon} />}
       <header className={styles.header}>
         <div className={styles.headerInner}>

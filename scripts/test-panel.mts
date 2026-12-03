@@ -216,7 +216,8 @@ try {
   assert.match(managed, /Test karşılama/);
   assert.match(managed, /background:#1d7a46;color:#ffffff/);
   assert.doesNotMatch(managed, /Mağaza yönetimi/);
-  assert.match(await (await get("/", true)).text(), /Mağaza yönetimi/);
+  // The storefront shows no management bar, not even to a signed-in jeweller.
+  assert.doesNotMatch(await (await get("/", true)).text(), /Mağaza yönetimi/);
   assert.match(await (await get("/kvkk")).text(), /Test kampanyası/);
   const expired = formWith({ active: "on", target: "", startsOn: "", endsOn: "2020-01-01", color: "#1d7a46", icon: "" });
   expired.append("message", "Test kampanyası");
@@ -348,7 +349,7 @@ try {
   const logout = await fetch(origin+"/panel",{method:"POST",headers:{origin,cookie},body:logoutBody,redirect:"manual"});
   assert.equal(logout.status,303);
   assert.match(await (await get("/panel", true)).text(),/Kuyumcu girişi/);
-  console.log("Çoklu fotoğraf, çok satanlar, kampanya, ana sayfa metni, hazır yanıtlar ve yönetim çubuğu doğrulandı.");
+  console.log("Çoklu fotoğraf, çok satanlar, kampanya, ana sayfa metni, hazır yanıtlar ve yönetim çubuğunun vitrinde çıkmadığı doğrulandı.");
   console.log("Panel giriş/çıkış, yetki, fotoğraf, taslak, yayın, form çakışması, kur yazımı sırasında panel kararlılığı ve WhatsApp doğrulandı.");
 } finally {
   server.kill("SIGTERM");
