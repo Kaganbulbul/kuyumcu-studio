@@ -10,6 +10,7 @@ import { foldText } from "@/lib/catalog-filter";
 import { newCategoryOption } from "@/lib/categories";
 import { readInstagramHandle } from "@/lib/shop-links";
 import { isPanelSignedIn, signInToPanel, signOutOfPanel } from "@/lib/panel-auth";
+import { guardedSignIn } from "@/lib/login-guard";
 import { photoByteLimit, prepareProductPhoto, prepareSiteImage } from "@/lib/photo-upload";
 import { notifyShop } from "@/lib/whatsapp-notify";
 import { assistantReplyLimit, campaignIcons, campaignMessageLimit, campaignTargets } from "@/lib/site-content";
@@ -57,9 +58,10 @@ function productId(form: FormData) {
 
 export async function login(form: FormData) {
   const candidate = form.get("password");
-  if (typeof candidate !== "string" || candidate.length > 256 || !(await signInToPanel(candidate))) {
-    redirect("/panel?notice=login");
-  }
+  const result = await guardedSignIn("panel", async () =>
+    typeof candidate === "string" && candidate.length <= 256 && await signInToPanel(candidate));
+  if (result === "locked") redirect("/panel?notice=login-locked");
+  if (result !== "ok") redirect("/panel?notice=login");
   redirect("/panel");
 }
 

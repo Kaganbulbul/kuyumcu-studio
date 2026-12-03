@@ -17,6 +17,7 @@ export const metadata: Metadata = { title: `Mağaza paneli · ${store.fullName}`
 
 const notices: Record<string, string> = {
   login: "Parola geçersiz.",
+  "login-locked": "Çok fazla hatalı deneme yapıldı. 15 dakika sonra tekrar deneyin.",
   invalid: "Ürün adını, kategoriyi ve metin alanlarını kontrol edin.",
   pricing: "Fiyat için gram, ayar milyemi ve ek milyemin üçünü de doldurun.",
   photo: "Fotoğraf kaydedilemedi. JPEG, PNG veya WebP seçin. Bir fotoğraf 8 MB’yi, bir üründeki fotoğraflar 6 adedi geçmemeli.",

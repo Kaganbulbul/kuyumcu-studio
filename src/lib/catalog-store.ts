@@ -255,6 +255,10 @@ async function migrate(db: Db) {
       await db.run("INSERT INTO categories (name, position) VALUES (?, ?) ON CONFLICT(name) DO NOTHING", name, position);
     }
   });
+  await step(11, (db) => db.exec(`
+    CREATE TABLE login_failures (key TEXT NOT NULL, at INTEGER NOT NULL) STRICT;
+    CREATE INDEX login_failures_key ON login_failures (key, at);
+  `));
   return db;
 }
 
@@ -719,4 +723,20 @@ export function getQuoteStatus() {
       "SELECT started_at AS startedAt, succeeded FROM quote_check WHERE id = 1",
     ),
   }));
+}
+
+/** Counts failed sign-ins for this key since the given time, and forgets older ones. */
+export function countLoginFailures(key: string, since: number) {
+  return withCatalog(async (db) => {
+    await db.run("DELETE FROM login_failures WHERE at < ?", since);
+    return Number((await db.get<{ count: number }>("SELECT count(*) AS count FROM login_failures WHERE key = ? AND at >= ?", key, since))?.count ?? 0);
+  });
+}
+
+export async function recordLoginFailure(key: string) {
+  await withCatalog((db) => db.run("INSERT INTO login_failures (key, at) VALUES (?, ?)", key, Date.now()));
+}
+
+export async function clearLoginFailures(key: string) {
+  await withCatalog((db) => db.run("DELETE FROM login_failures WHERE key = ?", key));
 }

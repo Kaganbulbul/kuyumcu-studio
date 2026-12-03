@@ -10,7 +10,7 @@ const sessionHash = (token: string, configuredPassword: string) =>
 
 function password() {
   const configured = process.env.KUYUMCU_ADMIN_PASSWORD;
-  return configured && configured.length >= 20 ? configured : null;
+  return configured && configured.length >= 5 ? configured : null;
 }
 
 export function isPanelConfigured() {
