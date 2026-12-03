@@ -8,11 +8,11 @@
   <title>Özel demo</title>
   <link rel="icon" href="data:,">
   <style>
-    * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 24px; background: #fefffa; color: #212d32; font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
-    main { width: min(360px, calc(100vw - 48px)); } h1 { margin: 0 0 8px; font: 600 2rem/1.1 "Iowan Old Style", Baskerville, Georgia, serif; } p { margin: 0 0 20px; color: #4e595e; }
+    * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 24px; background: #f6f5f2; color: #1c1e21; font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
+    main { width: min(360px, calc(100vw - 48px)); } h1 { margin: 0 0 8px; font: 600 2rem/1.1 "Iowan Old Style", Baskerville, Georgia, serif; } p { margin: 0 0 20px; color: #55585d; }
     label { display: grid; gap: 6px; font-weight: 600; } input, button { min-height: 50px; width: 100%; padding: 10px 14px; border: 1px solid #8a9490; border-radius: 12px; font: inherit; }
-    button { margin-top: 14px; border-color: #0a4962; background: #0a4962; color: #fff; font-weight: 700; cursor: pointer; } :focus-visible { outline: 3px solid #0a4962; outline-offset: 3px; }
-    [role=alert] { min-height: 24px; margin: 14px 0 0; color: #9c3324; } [data-state=busy] form { visibility: hidden; } [data-state=busy] main::after { content: "Açılıyor…"; color: #4e595e; }
+    button { margin-top: 14px; border-color: #1c1e21; background: #1c1e21; color: #fff; font-weight: 700; cursor: pointer; } :focus-visible { outline: 3px solid #7a5c1e; outline-offset: 3px; }
+    [role=alert] { min-height: 24px; margin: 14px 0 0; color: #9c3324; } [data-state=busy] form { visibility: hidden; } [data-state=busy] main::after { content: "Açılıyor…"; color: #55585d; }
   </style>
 </head>
 <body data-state="busy">
@@ -21,7 +21,7 @@
   <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>Vitrini aç</button></form>
   <p role="alert"></p><noscript>Demoyu açmak için JavaScript gerekir.</noscript>
 </main>
-<script type="application/json" id="kilit">{"root":"../../","page":"g/e34aa62f24da51ea2098f08e.bin","primary":{"full":"g/127143870311a58c69c24c21.bin","mobile":"g/d367d8257ea1df8a8cebdfda.bin"},"salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000}</script>
+<script type="application/json" id="kilit">{"root":"../../","page":"g/a9c41208951543ee4feabf07.bin","primary":{"full":"g/127143870311a58c69c24c21.bin","mobile":"g/d367d8257ea1df8a8cebdfda.bin"},"salt":"ZJlMLo6gceR6/HXscNamtg==","iterations":600000,"fonts":[{"family":"Cormorant","style":"normal","path":"g/434636340a3c7b282613e8a0.bin"},{"family":"Cormorant","style":"italic","path":"g/dda7a098c08329cfeb4442dd.bin"},{"family":"Montserrat","style":"normal","path":"g/65340961a57cb8d07a1ca551.bin"}]}</script>
 <script>// Kilit ekranı. Parola doğruysa sayfanın şifreli hâlini açar ve kendisiyle değiştirir.
 (() => {
   const config = JSON.parse(document.getElementById("kilit").textContent);
@@ -126,6 +126,8 @@
     const page = load(key, config.page, "high");
     const primary = config.primary?.[mobile ? "mobile" : "full"];
     let image = primary && load(key, primary, "high").catch(() => null);
+    // Fonts are optional: the page keeps its fallback fonts if one cannot be loaded.
+    const fonts = (config.fonts ?? []).map((font) => load(key, font.path).then((bytes) => ({ ...font, bytes })).catch(() => null));
     const decrypted = await page;
     const unzipped = new Blob([decrypted]).stream().pipeThrough(new DecompressionStream("gzip"));
     const html = await new Response(unzipped).text();
@@ -152,6 +154,12 @@
       source.replaceWith(script);
     }
     images.watch(document);
+    for (const font of await Promise.all(fonts)) {
+      if (!font) continue;
+      const face = new FontFace(font.family, font.bytes, { weight: "300 700", style: font.style, display: "swap" });
+      document.fonts.add(face);
+      face.load().catch(() => {});
+    }
   }
   async function attempt(password) {
     document.body.dataset.state = "busy";

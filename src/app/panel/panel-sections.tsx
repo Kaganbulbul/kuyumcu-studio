@@ -2,13 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { shopNotice } from "@/lib/chat-engine";
 import { isNoticeConfigured } from "@/lib/whatsapp-notify";
-import { listPriceChanges, listRequests, type AdminProduct, type ShopSettings } from "@/lib/catalog-store";
+import { categoryNameLimit, listCategoryCounts, listPriceChanges, listRequests, type AdminProduct, type ShopSettings } from "@/lib/catalog-store";
 import { formatPrice } from "@/lib/format-price";
 import {
   assistantReplyLimit, campaignIcons, campaignMessageLimit, campaignTargets, isCampaignLive,
   type AssistantContent, type BestSellerContent, type Campaign, type HeroContent, type SiteContent,
 } from "@/lib/site-content";
-import { saveAssistant, saveBestSellers, saveCampaign, removeRequest, saveHero, saveSettings, sendTestNotice, updateBestSeller } from "./actions";
+import {
+  createCategory, removeCategory, saveAssistant, saveBestSellers, saveCampaign, removeRequest, saveHero, saveSettings, sendTestNotice, updateBestSeller,
+} from "./actions";
 import { CampaignPreview, SubmitButton } from "./panel-controls";
 import { Thumb } from "./panel-products";
 import styles from "./panel.module.css";
@@ -24,7 +26,7 @@ export function OverviewSection({ products, settings, content }: { products: Adm
     !settings.address && { text: "Mağaza adresini ekle", href: "/panel?bolum=magaza" },
     !settings.phone && { text: "Telefon numarası ekle", href: "/panel?bolum=magaza" },
     !settings.legalName && { text: "KVKK için ticari unvanı ekle", href: "/panel?bolum=magaza" },
-    !settings.history && { text: "Mağaza tarihçesini yaz", href: "/panel?bolum=magaza" },
+    !settings.instagram && { text: "Instagram hesabını ekle", href: "/panel?bolum=magaza" },
     !products.some((product) => product.bestSellerRank !== null) && { text: "Çok satanları seç", href: "/panel?bolum=cok-satanlar" },
     published.some((product) => !product.hasPhoto) && { text: "Fotoğrafı olmayan ürünleri tamamla", href: "/panel?bolum=urunler&durum=fotografsiz" },
     published.some((product) => product.priceKurus === null) && { text: "Fiyatı olmayan ürünleri tamamla", href: "/panel?bolum=urunler&durum=fiyatsiz" },
@@ -117,7 +119,7 @@ export function BestSellersSection({ products, content }: { products: AdminProdu
   );
 }
 
-export function CampaignSection({ campaign }: { campaign: Campaign }) {
+export function CampaignSection({ campaign, categories }: { campaign: Campaign; categories: string[] }) {
   const live = isCampaignLive(campaign);
   return (
     <section className={styles.card}>
@@ -137,7 +139,7 @@ export function CampaignSection({ campaign }: { campaign: Campaign }) {
             </select></label>
           </div>
           <label>Tıklanınca açılacak yer<select name="target" defaultValue={campaign.target}>
-            {campaignTargets.map((target) => <option key={target.value} value={target.value}>{target.label}</option>)}
+            {campaignTargets(categories).map((target) => <option key={target.value} value={target.value}>{target.label}</option>)}
           </select></label>
           <div className={styles.columns}>
             <label>Başlangıç<input name="startsOn" type="date" defaultValue={campaign.startsOn} /></label>
@@ -165,7 +167,7 @@ export function HeroSection({ hero }: { hero: HeroContent }) {
         <label>Düğme yazısı<input name="button" defaultValue={hero.button} required maxLength={40} /></label>
         <fieldset>
           <legend>Büyük fotoğraf</legend>
-          <Image unoptimized className={styles.heroImage} src={hero.imageId === null ? "/tasarim/petrol.webp" : `/vitrin-gorseli/${hero.imageId}`} alt="Ana sayfadaki büyük fotoğraf" width={300} height={200} />
+          <Image unoptimized className={styles.heroImage} src={hero.imageId === null ? "/tasarim/antrasit.webp" : `/vitrin-gorseli/${hero.imageId}`} alt="Ana sayfadaki büyük fotoğraf" width={300} height={200} />
           <label>Yeni fotoğraf<input name="image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
           <p className={styles.hint}>Yatay fotoğraf seçin. En fazla 8 MB.</p>
           {hero.imageId !== null && <label className={styles.check}><input name="removeImage" type="checkbox" />İlk fotoğrafa dön</label>}
@@ -217,13 +219,52 @@ export function ShopSection({ settings }: { settings: ShopSettings }) {
         </div>
         <label>Ticari unvan<input name="legalName" defaultValue={settings.legalName} maxLength={200} aria-describedby="legal-name-help" /></label>
         <p id="legal-name-help" className={styles.hint}>KVKK aydınlatma metninde veri sorumlusu olarak görünür.</p>
-        <label>Mağaza tarihçesi<textarea name="history" defaultValue={settings.history} rows={4} maxLength={1500} /></label>
         <label>Mağaza adresi<textarea name="address" defaultValue={settings.address} rows={2} maxLength={300} /></label>
+        <label>Instagram kullanıcı adı<input name="instagram" defaultValue={settings.instagram} placeholder="altinyuvakuyumculuk" maxLength={80} autoCapitalize="none" spellCheck={false} aria-describedby="instagram-help" /></label>
+        <p id="instagram-help" className={styles.hint}>Menüde “Bizi takip edin” başlığı altında görünür. @ işareti veya profil bağlantısı da yazılabilir.</p>
         <label>Web sitesi adresi<input name="website" type="url" defaultValue={settings.website} placeholder="https://…" aria-describedby="site-address-help" /></label>
         <p id="site-address-help" className={styles.hint}>Site adresi girildiğinde WhatsApp mesajına ürün bağlantısı eklenir.</p>
         <SubmitButton>Bilgileri kaydet</SubmitButton>
       </form>
     </section>
+  );
+}
+
+export function CategoriesSection() {
+  const categories = listCategoryCounts();
+  return (
+    <>
+      <section className={styles.card}>
+        <h2>Kategoriler</h2>
+        <p className={styles.hint}>Vitrindeki ürün grupları bu sırayla görünür. “Tümü” her zaman ilk sıradadır. Yeni kategori listenin sonuna eklenir.</p>
+        <ul className={styles.list}>
+          {categories.map((category) => (
+            <li key={category.name} className={styles.plainRow}>
+              <div className={styles.listText}>
+                <strong>{category.name}</strong>
+                <p>{category.products ? `${category.products} ürün` : "Ürün yok"}</p>
+              </div>
+              <div className={styles.rowActions}>
+                {category.products === 0 ? (
+                  <form action={removeCategory}>
+                    <input type="hidden" name="name" value={category.name} />
+                    <SubmitButton className={styles.secondary} label={`${category.name} kategorisini sil`} confirm={`${category.name} kategorisi silinsin mi?`}>Sil</SubmitButton>
+                  </form>
+                ) : <Link className={styles.secondary} href={`/panel?bolum=urunler&kategori=${encodeURIComponent(category.name)}`} aria-label={`${category.name} ürünlerini gör`}>Ürünleri gör</Link>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.hint}>İçinde ürün olan kategori silinemez. Önce ürünleri başka kategoriye taşıyın veya silin.</p>
+      </section>
+      <section className={styles.card}>
+        <h2>Yeni kategori</h2>
+        <form action={createCategory} className={styles.form}>
+          <label>Kategori adı<input name="name" required maxLength={categoryNameLimit} placeholder="Örneğin Halhal" /></label>
+          <SubmitButton>Kategori ekle</SubmitButton>
+        </form>
+      </section>
+    </>
   );
 }
 

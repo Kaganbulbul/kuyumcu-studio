@@ -25,7 +25,7 @@
     display: grid;
     place-content: center;
     min-height: 44px;
-    font-size: 1.85rem;
+    font-size: 1.4rem;
   }
 
   .pagesDemo .hero {
@@ -97,6 +97,9 @@
 }
 
 .pagesDemo .pagesTime {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--muted);
   font-size: .75rem;
   letter-spacing: .06em;
@@ -137,4 +140,15 @@
 
 .pagesDemo .searchThumb {
   background: #fff;
+}
+
+.pagesDemo .pagesTime svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: var(--gold-ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

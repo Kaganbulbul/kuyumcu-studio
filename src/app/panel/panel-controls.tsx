@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { newCategoryOption } from "@/lib/categories";
 import { campaignIcons, campaignTextColor, type Campaign } from "@/lib/site-content";
 import styles from "./panel.module.css";
 
@@ -61,6 +62,24 @@ export function CampaignPreview({ initial, children }: { initial: Campaign; chil
         ))}
       </div>
       {children}
+    </div>
+  );
+}
+
+/** Category select with a "new category" choice that asks for the name right there. */
+export function CategoryPicker({ categories, value, nameLimit }: { categories: string[]; value: string; nameLimit: number }) {
+  const [creating, setCreating] = useState(false);
+  return (
+    <div className={styles.categoryPicker}>
+      <label>Kategori<select name="category" defaultValue={value} required onChange={(event) => setCreating(event.target.value === newCategoryOption)}>
+        <option value="" disabled>Kategori seçin</option>
+        {categories.map((category) => <option key={category}>{category}</option>)}
+        <option value={newCategoryOption}>+ Yeni kategori ekle</option>
+      </select></label>
+      {creating && (
+        <label>Yeni kategori adı<input name="newCategory" required maxLength={nameLimit} placeholder="Örneğin Halhal" autoFocus aria-describedby="new-category-help" /></label>
+      )}
+      {creating && <p id="new-category-help" className={styles.hint}>Ürünü kaydettiğinde kategori de oluşur ve vitrinde görünür.</p>}
     </div>
   );
 }

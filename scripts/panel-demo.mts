@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
-import { products } from "../src/lib/catalog.ts";
-import { categories } from "../src/lib/categories.ts";
+import { products, store } from "../src/lib/catalog.ts";
 
+const html = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 const sections = [
-  ["ozet", "Özet"], ["urunler", "Ürünler"], ["cok-satanlar", "Çok satanlar"],
+  ["ozet", "Özet"], ["urunler", "Ürünler"], ["kategoriler", "Kategoriler"], ["cok-satanlar", "Çok satanlar"],
   ["talepler", "Talepler"], ["kampanya", "Kampanya"], ["vitrin", "Ana sayfa"],
   ["whatsapp", "WhatsApp yanıtları"], ["magaza", "Mağaza bilgileri"], ["fiyat", "Kur ve fiyat"],
 ];
@@ -17,11 +17,11 @@ const previews = [
   ["kampanya", "Kampanya", "Kampanya şeridi", "Örnek duyuru: Koleksiyonu keşfedin."],
   ["vitrin", "Ana sayfa", "Vitrin başlığı", "Altının en sade hâli."],
   ["whatsapp", "WhatsApp yanıtları", "Örnek hazır soru", "Ürün mağazada var mı?"],
-  ["magaza", "Mağaza bilgileri", "Örnek mağaza adı", "Lâl Kuyumculuk"],
+  ["magaza", "Mağaza bilgileri", "Mağaza adı", store.fullName],
   ["fiyat", "Kur ve fiyat", "Altın kuru ve fiyat geçmişi", "Bu demoda canlı kur verisi kullanılmaz."],
 ];
 
-export async function panelDemo(seal: (bytes: Buffer) => string) {
+export async function panelDemo(seal: (bytes: Buffer) => string, categories: string[]) {
   const sampleIds = ["gram-altin", "dugum", "denge", "soz-alyans"];
   const catalog = await Promise.all(products.filter((product) => sampleIds.includes(product.id)).map(async (product) => {
     const photo = await sharp(readFileSync(new URL(`../public/tasarim/demo-urun/${product.id}.webp`, import.meta.url)))
@@ -34,9 +34,10 @@ export async function panelDemo(seal: (bytes: Buffer) => string) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Mağaza paneli · Lâl Kuyumculuk</title>
+  <title>Mağaza paneli · ${html(store.fullName)}</title>
   <link rel="icon" href="data:,">
   <style>
+    :root { --font-cormorant: "Cormorant"; --font-montserrat: "Montserrat"; }
     * { box-sizing: border-box; }
     body, h1, h2, p { margin: 0; }
     a { color: inherit; text-decoration: none; }
@@ -75,7 +76,7 @@ export async function panelDemo(seal: (bytes: Buffer) => string) {
           <form id="panel-product-form" class="form">
             <div class="columns">
               <label>Ürün adı<input name="name" required maxlength="80"></label>
-              <label>Kategori<select name="category" required>${categories.map((name) => `<option>${name}</option>`).join("")}</select></label>
+              <label>Kategori<select name="category" required></select></label>
             </div>
             <label>Malzeme<input name="material" maxlength="80"></label>
             <label>Açıklama<textarea name="description" rows="3" maxlength="600"></textarea></label>
@@ -86,10 +87,20 @@ export async function panelDemo(seal: (bytes: Buffer) => string) {
           </form>
         </div>
       </section>
+      <section class="card" data-section="kategoriler" hidden>
+        <h2 tabindex="-1">Kategoriler</h2>
+        <p class="hint">Vitrindeki ürün grupları bu sırayla görünür. “Tümü” her zaman ilk sıradadır. İçinde ürün olan kategori silinemez.</p>
+        <ul class="list" id="panel-categories"></ul>
+        <form id="panel-category-form" class="form">
+          <label>Yeni kategori adı<input name="name" required maxlength="40" placeholder="Örneğin Halhal"></label>
+          <button class="primary" type="submit">Kategori ekle</button>
+        </form>
+      </section>
       ${previews.map(([id, title, label, value]) => `<section class="card" data-section="${id}" hidden><h2 tabindex="-1">${title}</h2><dl class="facts"><div><dt>${label}</dt><dd>${value}</dd></div></dl></section>`).join("")}
     </main>
   </div>
   <script type="application/json" id="panel-catalog">${JSON.stringify(catalog).replaceAll("<", "\\u003c")}</script>
+  <script type="application/json" id="panel-categories-seed">${JSON.stringify(categories).replaceAll("<", "\\u003c")}</script>
   <script type="text/plain" data-demo-script>{
     ${read("./panel-demo.js")}
   }</script>
