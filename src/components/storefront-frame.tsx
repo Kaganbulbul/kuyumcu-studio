@@ -16,14 +16,14 @@ function campaignHref(target: string) {
   return target.startsWith("kategori:") ? catalogHref(target.slice("kategori:".length)) : "";
 }
 
-export function StorefrontFrame({ children, settings, productId, content = getSiteContent() }: {
+export async function StorefrontFrame({ children, settings, productId, content }: {
   children: ReactNode;
   settings: ShopSettings;
   productId?: string;
-  content?: ReturnType<typeof getSiteContent>;
+  content?: Awaited<ReturnType<typeof getSiteContent>>;
 }) {
-  const { campaign, assistant } = content;
-  const categories = listCategories();
+  const { campaign, assistant } = content ?? await getSiteContent();
+  const categories = await listCategories();
   return (
     <div className={`${styles.preview} ${styles.storefront}`}>
       <a className={styles.skip} href="#icerik">İçeriğe geç</a>

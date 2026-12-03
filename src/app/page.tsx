@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { BestSellersRail } from "@/components/best-sellers";
 import { Catalog, ProductCards } from "@/components/catalog";
 import { ProductImage } from "@/components/product-image";
@@ -9,12 +10,13 @@ import { catalogHref, readCatalogFilter } from "@/lib/catalog-filter";
 import { getQuoteStatus, getShopSettings, getSiteContent, listBestSellers, listCatalogProducts, listCategories } from "@/lib/catalog-store";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const categories = listCategories();
+  await connection();
+  const categories = await listCategories();
   const filter = readCatalogFilter(await searchParams, categories);
-  const { quote } = getQuoteStatus();
-  const settings = getShopSettings();
-  const products = listCatalogProducts();
-  const content = getSiteContent();
+  const { quote } = await getQuoteStatus();
+  const settings = await getShopSettings();
+  const products = await listCatalogProducts();
+  const content = await getSiteContent();
   const { hero, bestSellers } = content;
   const favorites = bestSellers.active && !filter.category && !filter.query ? listBestSellers(products) : [];
   const featuredCategories = categories.map((name) => ({

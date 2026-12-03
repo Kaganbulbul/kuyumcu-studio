@@ -22,23 +22,89 @@ export function SubmitButton({ children, className = styles.primary, confirm, la
   );
 }
 
+// Hosts such as Vercel accept about 4.5 MB per request, so photos are shrunk in the
+// browser first. The server still re-encodes them, so this only drops pixels it would drop anyway.
+const uploadByteLimit = 4_000_000;
+const preparing = "Fotoğraflar hazırlanıyor, lütfen bekleyin.";
+
+async function shrinkPhoto(file: File, maxSide: number) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+  if (!blob) throw new Error("Fotoğraf");
+  // Keep the original when it is already smaller.
+  return blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+}
+
+/** Shrinks the chosen photos in place. Returns an error message, or "" when the files are ready. */
+async function preparePhotos(input: HTMLInputElement, maxSide: number, byteLimit: number) {
+  const files = [...input.files ?? []];
+  if (files.some((file) => file.size > byteLimit)) return "Bir fotoğraf 8 MB’yi geçmemeli.";
+  // Submitting is blocked while the photos are being prepared.
+  input.setCustomValidity(preparing);
+  try {
+    const shrunk = await Promise.all(files.map((file) => shrinkPhoto(file, maxSide)));
+    if (shrunk.reduce((sum, file) => sum + file.size, 0) > uploadByteLimit) return "Fotoğraflar birlikte çok büyük. Daha az fotoğraf seçin.";
+    const transfer = new DataTransfer();
+    shrunk.forEach((file) => transfer.items.add(file));
+    input.files = transfer.files;
+    return "";
+  } catch {
+    return "Fotoğraf okunamadı. JPEG, PNG veya WebP seçin.";
+  } finally {
+    input.setCustomValidity("");
+  }
+}
+
 export function PhotoPicker({ limit, byteLimit }: { limit: number; byteLimit: number }) {
   const [names, setNames] = useState<string[]>([]);
   const [problem, setProblem] = useState("");
   return (
     <>
       <label>Yeni fotoğraf ekle
-        <input name="photos" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" onChange={(event) => {
-          const files = [...event.target.files ?? []];
-          const tooMany = files.length > limit;
-          const tooBig = files.some((file) => file.size > byteLimit) || files.reduce((sum, file) => sum + file.size, 0) > 28_000_000;
-          setProblem(tooMany ? `En fazla ${limit} fotoğraf ekleyebilirsin.` : tooBig ? "Bir fotoğraf 8 MB’yi, hepsi birlikte 28 MB’yi geçmemeli." : "");
-          if (tooMany || tooBig) event.target.value = "";
-          setNames(tooMany || tooBig ? [] : files.map((file) => file.name));
+        <input name="photos" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help" onChange={async (event) => {
+          const input = event.currentTarget;
+          const files = [...input.files ?? []];
+          if (files.length > limit) {
+            setProblem(`En fazla ${limit} fotoğraf ekleyebilirsin.`);
+            input.value = "";
+            setNames([]);
+            return;
+          }
+          setProblem(files.length ? preparing : "");
+          const error = await preparePhotos(input, 1600, byteLimit);
+          setProblem(error);
+          if (error) input.value = "";
+          setNames(error ? [] : files.map((file) => file.name));
         }} />
       </label>
       {names.length > 0 && <p>Seçilen: {names.join(", ")}</p>}
-      {problem && <p role="alert">{problem}</p>}
+      {problem && <p role={problem === preparing ? "status" : "alert"}>{problem}</p>}
+    </>
+  );
+}
+
+export function ImagePicker({ byteLimit }: { byteLimit: number }) {
+  const [problem, setProblem] = useState("");
+  return (
+    <>
+      <label>Yeni fotoğraf<input name="image" type="file" accept="image/jpeg,image/png,image/webp" onChange={async (event) => {
+        const input = event.currentTarget;
+        setProblem(input.files?.length ? preparing : "");
+        const error = await preparePhotos(input, 2000, byteLimit);
+        setProblem(error);
+        if (error) input.value = "";
+      }} /></label>
+      {problem && <p role={problem === preparing ? "status" : "alert"}>{problem}</p>}
     </>
   );
 }

@@ -18,7 +18,7 @@ export default async function DesignPage({ params }: { params: Promise<{ tema: s
   const { tema } = await params;
   if (tema !== "petrol" && tema !== "antrasit") notFound();
   await connection();
-  const catalog = listCatalogProducts();
+  const catalog = await listCatalogProducts();
   const products = previewCategories.map((category) => catalog.find((product) => product.category === category))
     .filter((product) => product !== undefined)
     .map(({ id, name, category, photoIds, ...specs }) => ({

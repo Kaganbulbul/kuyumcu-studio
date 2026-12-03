@@ -11,7 +11,8 @@ import {
 import {
   createCategory, removeCategory, saveAssistant, saveBestSellers, saveCampaign, removeRequest, saveHero, saveSettings, sendTestNotice, updateBestSeller,
 } from "./actions";
-import { CampaignPreview, SubmitButton } from "./panel-controls";
+import { photoByteLimit } from "@/lib/photo-upload";
+import { CampaignPreview, ImagePicker, SubmitButton } from "./panel-controls";
 import { Thumb } from "./panel-products";
 import styles from "./panel.module.css";
 
@@ -168,7 +169,7 @@ export function HeroSection({ hero }: { hero: HeroContent }) {
         <fieldset>
           <legend>Büyük fotoğraf</legend>
           <Image unoptimized className={styles.heroImage} src={hero.imageId === null ? "/tasarim/antrasit.webp" : `/vitrin-gorseli/${hero.imageId}`} alt="Ana sayfadaki büyük fotoğraf" width={300} height={200} />
-          <label>Yeni fotoğraf<input name="image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+          <ImagePicker byteLimit={photoByteLimit} />
           <p className={styles.hint}>Yatay fotoğraf seçin. En fazla 8 MB.</p>
           {hero.imageId !== null && <label className={styles.check}><input name="removeImage" type="checkbox" />İlk fotoğrafa dön</label>}
         </fieldset>
@@ -230,8 +231,8 @@ export function ShopSection({ settings }: { settings: ShopSettings }) {
   );
 }
 
-export function CategoriesSection() {
-  const categories = listCategoryCounts();
+export async function CategoriesSection() {
+  const categories = await listCategoryCounts();
   return (
     <>
       <section className={styles.card}>
@@ -272,8 +273,8 @@ const noticeLabels: Record<string, string> = {
   sent: "WhatsApp bildirimi iletildi", failed: "Bildirim gönderilemedi", off: "Bildirim kurulmadı", pending: "Bildirim bekliyor",
 };
 
-export function RequestsSection({ whatsapp }: { whatsapp: string }) {
-  const requests = listRequests();
+export async function RequestsSection({ whatsapp }: { whatsapp: string }) {
+  const requests = await listRequests();
   const ready = isNoticeConfigured() && Boolean(whatsapp);
   return (
     <>
@@ -308,8 +309,8 @@ const reasons: Record<string, string> = {
   initialize: "İlk fiyat", refresh: "10 dakikalık yenileme", increase: "Kur yükseldi", decrease: "Kur düştü", panel: "Panelden",
 };
 
-export function PriceSection() {
-  const changes = listPriceChanges(40);
+export async function PriceSection() {
+  const changes = await listPriceChanges(40);
   return (
     <section className={styles.card}>
       <h2>Son fiyat değişiklikleri</h2>

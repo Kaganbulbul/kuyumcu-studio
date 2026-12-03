@@ -10,7 +10,7 @@ const sessionHash = (token: string, configuredPassword: string) =>
 
 function password() {
   const configured = process.env.KUYUMCU_ADMIN_PASSWORD;
-  return configured && configured.length >= 20 ? configured : null;
+  return configured && configured.length >= 5 ? configured : null;
 }
 
 export function isPanelConfigured() {
@@ -20,7 +20,7 @@ export function isPanelConfigured() {
 export async function isPanelSignedIn() {
   const token = (await cookies()).get(sessionCookie)?.value;
   const configuredPassword = password();
-  return Boolean(configuredPassword && token && hasPanelSession(sessionHash(token, configuredPassword)));
+  return Boolean(configuredPassword && token && await hasPanelSession(sessionHash(token, configuredPassword)));
 }
 
 export async function signInToPanel(candidate: string) {
@@ -28,9 +28,9 @@ export async function signInToPanel(candidate: string) {
   if (!expected || !timingSafeEqual(digest(expected), digest(candidate))) return false;
   const cookieStore = await cookies();
   const previousToken = cookieStore.get(sessionCookie)?.value;
-  if (previousToken) deletePanelSession(sessionHash(previousToken, expected));
+  if (previousToken) await deletePanelSession(sessionHash(previousToken, expected));
   const token = randomBytes(32).toString("hex");
-  savePanelSession(sessionHash(token, expected), Date.now() + sessionSeconds * 1000);
+  await savePanelSession(sessionHash(token, expected), Date.now() + sessionSeconds * 1000);
   const host = (await headers()).get("host");
   const local = /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host ?? "");
   cookieStore.set(sessionCookie, token, {
@@ -47,6 +47,6 @@ export async function signOutOfPanel() {
   const cookieStore = await cookies();
   const token = cookieStore.get(sessionCookie)?.value;
   const configuredPassword = password();
-  if (token && configuredPassword) deletePanelSession(sessionHash(token, configuredPassword));
+  if (token && configuredPassword) await deletePanelSession(sessionHash(token, configuredPassword));
   cookieStore.delete(sessionCookie);
 }

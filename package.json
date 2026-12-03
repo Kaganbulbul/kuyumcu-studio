@@ -14,6 +14,7 @@
     "test:chat": "node --experimental-strip-types scripts/test-chat.mts"
   },
   "dependencies": {
+    "@libsql/client": "^0.15.15",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -26,5 +27,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

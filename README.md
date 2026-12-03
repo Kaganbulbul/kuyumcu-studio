@@ -52,7 +52,22 @@ node --experimental-strip-types scripts/import-photos.mts .data/photos
 
 Dosya adı `ürün-kimliği-sıra.webp` biçimindedir. Klasördeki `urunler.json` ürün metinlerini de günceller. Müşteri görüşmesi için toplanan örnek fotoğraflar başka mağazalara aittir, `.data` içinde tutulur ve Git'e eklenmez. Adresleri `.data/photos/kaynaklar.json` dosyasındadır. Yayından önce mağazanın kendi fotoğraflarıyla değiştirilmelidir.
 
-Üretim çalıştırmasında panel girişi için en az 20 karakterli `KUYUMCU_ADMIN_PASSWORD` ortam değişkeni kullanılır. Üretimde web ve kur kontrolü aynı kalıcı SQLite dosyasını kullanmalıdır.
+Üretim çalıştırmasında panel girişi için en az 5 karakterli `KUYUMCU_ADMIN_PASSWORD` ortam değişkeni kullanılır. Üretimde web ve kur kontrolü aynı kalıcı SQLite dosyasını kullanmalıdır.
+
+### Vercel ve Turso ile yayın (ücretsiz planlar)
+
+Uygulama `TURSO_DATABASE_URL` tanımlıysa kataloğu Turso'da, tanımlı değilse yerel SQLite dosyasında tutar. Şema ilk istekte kurulur. Fotoğraflar veritabanında saklanır ve tarayıcıda gönderilmeden önce küçültülür, çünkü Vercel istek başına yaklaşık 4,5 MB kabul eder. [`vercel.json`](vercel.json) sunucuyu Dublin’de (`dub1`) çalıştırır. Turso’nun Vercel entegrasyonunda Frankfurt olmadığı için veritabanı da Dublin’dedir; sunucu ile veritabanı aynı bölgede olmalıdır. Turso, `PRAGMA user_version` yazımına ve `group_concat(... ORDER BY ...)` sözdizimine izin vermez, şema sürümü bu yüzden `schema_version` tablosunda tutulur.
+
+Vercel ortam değişkenleri:
+
+- `TURSO_DATABASE_URL` ve `TURSO_AUTH_TOKEN`: Turso veritabanı adresi ve anahtarı.
+- `KUYUMCU_ADMIN_PASSWORD`: En az 5 karakterli panel parolası.
+- `SITE_PASSWORD`: Tanımlıysa vitrin önce bu parolayı sorar (`/giris`). Panel, kur yenileme ve sağlık adresi hariçtir. Aynı IP’den 15 dakikada 10 hatalı denemeden sonra site ve panel girişi kilitlenir.
+- `CRON_SECRET`: En az 20 karakterli rastgele değer. Kur yenileme adresini korur.
+
+Kur, `/api/kur-yenile` adresiyle yenilenir. [`kur-yenile.yml`](.github/workflows/kur-yenile.yml) bu adresi 10 dakikada bir çağırır. GitHub deposunda `SITE_URL` değişkeni (örneğin `https://proje.vercel.app`) ve aynı `CRON_SECRET` gizli değeri tanımlanmalıdır. Zamanlanmış GitHub işleri yalnızca `main` dalından çalışır, GitHub bunları birkaç dakika geciktirebilir. Depoda 60 gün hareket olmazsa GitHub zamanlamayı durdurur.
+
+Vercel'in ücretsiz Hobby planı kişisel ve ticari olmayan kullanım içindir. Gerçek mağaza yayınından önce plan yeniden değerlendirilmelidir.
 
 ### Paylaşılabilir panel demosu
 
