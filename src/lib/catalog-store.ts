@@ -6,7 +6,7 @@ import { createClient, type Client, type InValue, type Transaction } from "@libs
 import { products } from "./catalog.ts";
 import { defaultCategories } from "./categories.ts";
 import { foldText } from "./catalog-filter.ts";
-import { evaluatePrice } from "./pricing.ts";
+import { customMarginCategories, defaultMarginBasisPoints, evaluatePrice, marginFor } from "./pricing.ts";
 import { demoPricing } from "./demo-pricing.ts";
 import { defaultSiteContent, type SiteContent } from "./site-content.ts";
 
@@ -26,6 +26,7 @@ export type CatalogProduct = (typeof products)[number] & {
 
 type PriceRow = {
   id: string;
+  category: string;
   weightMilligrams: number;
   purityMillesimal: number;
   additionalMillesimal: number;
@@ -259,7 +260,21 @@ async function migrate(db: Db) {
     CREATE TABLE login_failures (key TEXT NOT NULL, at INTEGER NOT NULL) STRICT;
     CREATE INDEX login_failures_key ON login_failures (key, at);
   `));
+  await step(12, (db) => db.exec(`
+    CREATE TABLE price_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      custom_margin_bp INTEGER NOT NULL
+    ) STRICT;
+  `));
   return db;
+}
+
+// Markup of the gram gold and coin groups, in basis points. Older catalogs fall back to the default.
+async function readCustomMargin(db: Db) {
+  const table = await db.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'price_settings'");
+  if (!table) return defaultMarginBasisPoints;
+  const row = await db.get<{ margin: number }>("SELECT custom_margin_bp AS margin FROM price_settings WHERE id = 1");
+  return row ? Number(row.margin) : defaultMarginBasisPoints;
 }
 
 // Brings catalogs created before every category had a demo product up to date.
@@ -268,6 +283,7 @@ async function addDemoCatalog(db: Db) {
   const quote = await db.get<{ rate_kurus: number; observed_at: string }>(
     "SELECT rate_kurus, observed_at FROM quote_state WHERE id = 1",
   );
+  const customMargin = await readCustomMargin(db);
   for (const product of products) {
     await db.run(`
       INSERT INTO products (id, name, category, material, description)
@@ -278,7 +294,9 @@ async function addDemoCatalog(db: Db) {
     `, product.name, product.category, product.material, product.description, product.id);
     const pricing = demoPricing[product.id];
     if (!pricing) continue;
-    const priceKurus = quote ? evaluatePrice({ ...pricing, quoteKurusPerGram: quote.rate_kurus }).priceKurus : null;
+    const priceKurus = quote ? evaluatePrice({
+      ...pricing, quoteKurusPerGram: quote.rate_kurus, marginBasisPoints: marginFor(product.category, customMargin),
+    }).priceKurus : null;
     const { changes } = await db.run(`
       UPDATE products SET weight_mg = ?, purity_millesimal = ?, additional_millesimal = ?, price_kurus = ?
       WHERE id = ? AND revision = 0 AND weight_mg IS NULL AND purity_millesimal IS NULL
@@ -395,8 +413,9 @@ export async function applyCatalogQuote(quoteKurusPerGram: number, observedAt: s
     if (recenter) await db.run("UPDATE quote_state SET refreshed_at = ? WHERE id = 1", observedAt);
     else if (last.rate_kurus === quoteKurusPerGram) return { status: "same-rate", updated: 0 };
 
+    const customMargin = await readCustomMargin(db);
     const rows = await db.all<PriceRow>(`
-      SELECT id, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal,
+      SELECT id, category, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal,
         additional_millesimal AS additionalMillesimal, price_kurus AS priceKurus
       FROM products
       WHERE weight_mg IS NOT NULL AND purity_millesimal IS NOT NULL AND additional_millesimal IS NOT NULL
@@ -411,6 +430,7 @@ export async function applyCatalogQuote(quoteKurusPerGram: number, observedAt: s
         publishedPriceKurus: row.priceKurus ?? undefined,
         recenter,
         quoteKurusPerGram,
+        marginBasisPoints: marginFor(row.category, customMargin),
       });
       if (result.priceKurus === row.priceKurus) continue;
       await db.run("UPDATE products SET price_kurus = ? WHERE id = ?", result.priceKurus, row.id);
@@ -425,6 +445,41 @@ export async function applyCatalogQuote(quoteKurusPerGram: number, observedAt: s
   }));
 }
 
+export function getCustomMargin() {
+  return withCatalog(readCustomMargin);
+}
+
+/** Saves the markup of the gram gold and coin groups and moves their prices to the new target at once. */
+export function saveCustomMargin(marginBasisPoints: number) {
+  return withCatalog((db) => db.transaction(async (db) => {
+    await db.run(`
+      INSERT INTO price_settings (id, custom_margin_bp) VALUES (1, ?)
+      ON CONFLICT(id) DO UPDATE SET custom_margin_bp = excluded.custom_margin_bp
+    `, marginBasisPoints);
+    const quote = await db.get<{ rate_kurus: number }>("SELECT rate_kurus FROM quote_state WHERE id = 1");
+    if (!quote) return 0;
+    const rows = await db.all<PriceRow>(`
+      SELECT id, category, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal,
+        additional_millesimal AS additionalMillesimal, price_kurus AS priceKurus
+      FROM products
+      WHERE category IN (${customMarginCategories.map(() => "?").join(", ")})
+        AND weight_mg IS NOT NULL AND purity_millesimal IS NOT NULL AND additional_millesimal IS NOT NULL
+    `, ...customMarginCategories);
+    const observedAt = new Date().toISOString();
+    let updated = 0;
+    for (const row of rows) {
+      const { priceKurus } = evaluatePrice({ ...row, quoteKurusPerGram: quote.rate_kurus, marginBasisPoints });
+      if (priceKurus === row.priceKurus) continue;
+      await db.run("UPDATE products SET price_kurus = ? WHERE id = ?", priceKurus, row.id);
+      await db.run(`
+        INSERT INTO price_history (product_id, previous_price_kurus, price_kurus, rate_kurus, observed_at, reason)
+        VALUES (?, ?, ?, ?, ?, 'margin')
+      `, row.id, row.priceKurus, priceKurus, quote.rate_kurus, observedAt);
+      updated += 1;
+    }
+    return updated;
+  }));
+}
 
 const adminProductFields = `${publicProductFields}, published, revision,
   additional_millesimal AS additionalMillesimal`;
@@ -501,14 +556,17 @@ export function saveCatalogProduct(id: string | undefined, revision: number, cha
     if (id && (!previous || previous.revision !== revision)) return undefined;
 
     const { pricing } = changes;
+    const customMargin = await readCustomMargin(db);
+    const margin = marginFor(changes.category, customMargin);
     const pricingChanged = (pricing?.weightMilligrams ?? null) !== (previous?.weightMilligrams ?? null)
+      || (previous !== undefined && margin !== marginFor(previous.category, customMargin))
       || (pricing?.purityMillesimal ?? null) !== (previous?.purityMillesimal ?? null)
       || (pricing?.additionalMillesimal ?? null) !== (previous?.additionalMillesimal ?? null);
     const quote = await db.get<{ rate_kurus: number; observed_at: string }>(
       "SELECT rate_kurus, observed_at FROM quote_state WHERE id = 1",
     );
     const price = pricingChanged
-      ? pricing && quote ? evaluatePrice({ ...pricing, quoteKurusPerGram: quote.rate_kurus }).priceKurus : null
+      ? pricing && quote ? evaluatePrice({ ...pricing, quoteKurusPerGram: quote.rate_kurus, marginBasisPoints: margin }).priceKurus : null
       : previous?.priceKurus ?? null;
 
     const productId = id ?? randomUUID();

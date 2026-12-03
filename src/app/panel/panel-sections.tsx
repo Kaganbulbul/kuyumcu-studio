@@ -4,12 +4,13 @@ import { shopNotice } from "@/lib/chat-engine";
 import { isNoticeConfigured } from "@/lib/whatsapp-notify";
 import { categoryNameLimit, listCategoryCounts, listPriceChanges, listRequests, type AdminProduct, type ShopSettings } from "@/lib/catalog-store";
 import { formatPrice } from "@/lib/format-price";
+import { customMarginCategories, defaultMarginBasisPoints, evaluatePrice, marginBandBasisPoints } from "@/lib/pricing";
 import {
   assistantReplyLimit, campaignIcons, campaignMessageLimit, campaignTargets, isCampaignLive,
   type AssistantContent, type BestSellerContent, type Campaign, type HeroContent, type SiteContent,
 } from "@/lib/site-content";
 import {
-  createCategory, removeCategory, saveAssistant, saveBestSellers, saveCampaign, removeRequest, saveHero, saveSettings, sendTestNotice, updateBestSeller,
+  createCategory, removeCategory, saveAssistant, saveBestSellers, saveCampaign, removeRequest, saveHero, saveMargin, saveSettings, sendTestNotice, updateBestSeller,
 } from "./actions";
 import { photoByteLimit } from "@/lib/photo-upload";
 import { CampaignPreview, ImagePicker, SubmitButton } from "./panel-controls";
@@ -307,11 +308,37 @@ export async function RequestsSection({ whatsapp }: { whatsapp: string }) {
 
 const reasons: Record<string, string> = {
   initialize: "İlk fiyat", refresh: "10 dakikalık yenileme", increase: "Kur yükseldi", decrease: "Kur düştü", panel: "Panelden",
+  margin: "Kâr payı değişti",
 };
 
-export async function PriceSection() {
+const percent = (basisPoints: number) => `%${(basisPoints / 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`;
+
+export async function PriceSection({ margin, rateKurus }: { margin: number; rateKurus: number | null }) {
   const changes = await listPriceChanges(40);
+  const example = rateKurus === null ? null : evaluatePrice({
+    weightMilligrams: 1000, purityMillesimal: 995, additionalMillesimal: 0, quoteKurusPerGram: rateKurus, marginBasisPoints: margin,
+  }).priceKurus;
   return (
+    <>
+    <section className={styles.card}>
+      <div className={styles.cardTop}><h2>Gram altın ve sarrafiye kâr payı</h2><p className={styles.badges}><span>{`Şu an ${percent(margin)}`}</span></p></div>
+      <p className={styles.hint}>
+        {customMarginCategories.join(" ve ")} gruplarındaki ürünlerin fiyatı, has altın kuruyla hesaplanan baz fiyatın üzerine bu oran eklenerek bulunur.
+        Diğer ürün grupları {percent(defaultMarginBasisPoints)} ile fiyatlanır.
+      </p>
+      <form action={saveMargin} className={styles.form}>
+        <label>Kâr payı (%)
+          <input name="margin" inputMode="decimal" defaultValue={(margin / 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}
+            required maxLength={6} pattern="\s*%?\s*\d{1,2}([.,]\d{1,2})?\s*" aria-describedby="margin-help" />
+        </label>
+        <p id="margin-help" className={styles.hint}>
+          0 ile 20 arasında yazın, örneğin 3 veya 2,5. Kaydettiğinizde bu iki gruptaki fiyatlar güncel kurla hemen yeniden hesaplanır.
+          Sonrasında fiyat, kur değişip oran hedeften {(marginBandBasisPoints / 100).toLocaleString("tr-TR")} puandan fazla saparsa veya 10 dakikalık yenilemede güncellenir.
+          {example !== null && <> Şu anki oranla 1 gram 24 ayar (995) altın: {formatPrice(example)}.</>}
+        </p>
+        <SubmitButton>Kâr payını kaydet</SubmitButton>
+      </form>
+    </section>
     <section className={styles.card}>
       <h2>Son fiyat değişiklikleri</h2>
       {changes.length === 0 ? <p className={styles.hint}>Henüz fiyat değişikliği yok.</p> : (
@@ -333,5 +360,6 @@ export async function PriceSection() {
         </div>
       )}
     </section>
+    </>
   );
 }

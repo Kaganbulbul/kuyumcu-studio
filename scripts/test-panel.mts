@@ -185,6 +185,23 @@ try {
   assert.equal((await products()).find(p=>p.id==="gram-altin")?.priceKurus, 625159);
   assert.equal((await products()).find(p=>p.id==="ceyrek-altin")?.priceKurus, 1009467);
 
+  // Gram altın ve sarrafiye kâr payı panelden değişir, diğer gruplar %3'te kalır.
+  const priceOf = async (productId: string) => (await products()).find(p=>p.id===productId)?.priceKurus;
+  const ringBefore = await priceOf("ince-halka");
+  const pricePanel = await (await get("/panel?bolum=fiyat", true)).text();
+  assert.match(pricePanel, /Şu an %3/);
+  assert.match((await submit(pricePanel, "margin", formWith({ margin: "25" }))).headers.get("location") ?? "", /margin-invalid/);
+  assert.match((await submit(pricePanel, "margin", formWith({ margin: "2,5" }))).headers.get("location") ?? "", /margin-saved/);
+  assert.equal(await priceOf("gram-altin"), Math.round(0.995 * 610000 * 1.025));
+  assert.equal(await priceOf("ceyrek-altin"), Math.round(1.754 * 0.916 * 610000 * 1.025));
+  assert.equal(await priceOf("ince-halka"), ringBefore);
+  const marginPanel = await (await get("/panel?bolum=fiyat", true)).text();
+  assert.match(marginPanel, /Şu an %2,5/);
+  assert.match(marginPanel, /Kâr payı değişti/);
+  await submit(marginPanel, "margin", formWith({ margin: "3" }));
+  assert.equal(await priceOf("gram-altin"), 625159);
+  assert.equal(await priceOf("ceyrek-altin"), 1009467);
+
   // Çok satanlar, kampanya, ana sayfa metni ve hazır yanıtlar panelden yönetilir.
   const panelPage = async (section: string) => (await get("/panel?bolum=" + section, true)).text();
   assert.doesNotMatch(home, /id="cok-satanlar"/);

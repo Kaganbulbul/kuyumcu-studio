@@ -36,6 +36,7 @@ Kaynak, kullanıcının paylaştığı el yazısı not ve iki eşikli güncellem
 - Hedef vitrin fiyatı = baz fiyat × 1,03.
 - Mevcut fiyatın güncel baza göre farkı = (yayındaki vitrin fiyatı ÷ güncel baz fiyat − 1) × 100. Yüzdenin paydası baz fiyattır. Bu yorum, kurun üzerine %3 eklenmesiyle aynı sonucu verir.
 - Fark %2,5’in altında veya %3,5’in üstündeyse hedef vitrin fiyatı hesaplanıp yayımlanır. %2,5 ve %3,5 dahil aralıkta yayındaki fiyat bir sonraki 10 dakikalık yenilemeye kadar korunur.
+- Gram altın ve sarrafiye grubu için %3 yerine kuyumcunun panelde (Kur ve fiyat) belirlediği kâr payı kullanılır. Varsayılan %3, izin verilen aralık %0–20'dir ve en fazla iki ondalık girilebilir. Eşik aralığı bu orana göre ±0,5 puan kayar. Oran kaydedildiğinde bu iki gruptaki fiyatlar güncel kurla hemen yeniden hesaplanır ve değişiklik kaydına "Kâr payı değişti" nedeniyle yazılır. Diğer gruplar %3'te kalır.
 
 | Ürün örneği | Baz fiyat | %3 hedef fiyat, iki ondalıkla gösterim |
 |---|---:|---:|
@@ -76,7 +77,7 @@ Kampanya şimdilik yalnızca duyurudur, fiyatı değiştirmez. Talep bildirimi i
 
 - Kullanıcının verdiği [Ozan Döviz altın sayfası](https://www.ozandoviz.com/caltin.php), tabloyu `goldpagedataredis.php` adresine yaptığı POST isteğinden dolduruyor. Tek deneme isteğinde JSON verisinde `ALTIN` anahtarlı `HAS ALTIN /TL` satırı ve `alis`, `satis` alanları doğrulandı. `995 HAS` ayrı bir satır. Bu, sitenin kullandığı veri adresidir. Resmî API sözleşmesi ve üretimde düzenli kullanım koşulları doğrulanmadı.
 - Kontrol sıklığı 10 dakika. Kuyumcu, HAS ALTIN /TL satırındaki Satış sütununu seçti.
-- Nihai fiyat yuvarlama kuralı. Kullanıcının isteğiyle demoda sarrafiye ve gram altına da aynı formül uygulanır. Bu iki gruptaki ek milyem 0 değeri varsayımdır.
+- Nihai fiyat yuvarlama kuralı. Kullanıcının isteğiyle demoda sarrafiye ve gram altına da aynı formül uygulanır, kâr payını kuyumcu panelden değiştirir. Bu iki gruptaki ek milyem 0 değeri varsayımdır.
 - Kur alınamadığında son geçerli vitrin fiyatı korunuyor ve son başarısız okuma panelde gösteriliyor.
 
 Kur okuma ve iki eşikli hesap kodu hazır. Geliştirici `node --experimental-strip-types scripts/has-altin-kontrol.mts` ile tek kur isteği yapıp örnek fiyatı hesaplayabilir. Hesapta geçici yuvarlama en yakın kuruşa, yarım kuruşta yukarıdır. Güncelleme komutu başarılı kur gözlemlerini katalogda saklar, 10 dakikada bir fiyatları hedefe döndürür ve vitrinin okuduğu veritabanına yazar. Üretim çalıştırma ortamı açık.

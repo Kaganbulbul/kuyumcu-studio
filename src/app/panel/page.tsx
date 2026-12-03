@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { store } from "@/lib/catalog";
-import { getAdminProduct, getQuoteStatus, getShopSettings, getSiteContent, listAdminProducts, listCategories } from "@/lib/catalog-store";
+import { getAdminProduct, getCustomMargin, getQuoteStatus, getShopSettings, getSiteContent, listAdminProducts, listCategories } from "@/lib/catalog-store";
 import { formatPrice } from "@/lib/format-price";
 import { isPanelConfigured, isPanelSignedIn } from "@/lib/panel-auth";
 import { login, logout } from "./actions";
@@ -40,8 +40,10 @@ const notices: Record<string, string> = {
   "category-invalid": "Kategori adını en fazla 40 karakterle yazın.",
   "category-exists": "Bu adla bir kategori zaten var.",
   "category-in-use": "Bu kategoride ürün var. Önce ürünleri başka kategoriye taşıyın veya silin.",
+  "margin-saved": "Kâr payı kaydedildi. Gram altın ve sarrafiye fiyatları güncel kurla yeniden hesaplandı.",
+  "margin-invalid": "Kâr payını 0 ile 20 arasında, en fazla iki ondalıkla yazın. Örneğin 3 veya 2,5.",
 };
-const successes = new Set(["saved", "published", "deleted", "content-saved", "settings-saved", "request-deleted", "notice-sent", "category-saved", "category-deleted"]);
+const successes = new Set(["saved", "published", "deleted", "content-saved", "settings-saved", "request-deleted", "notice-sent", "category-saved", "category-deleted", "margin-saved"]);
 
 const sections = [
   { id: "ozet", label: "Özet" },
@@ -115,7 +117,7 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
             : current.id === "vitrin" ? <HeroSection hero={content.hero} />
             : current.id === "whatsapp" ? <AssistantSection assistant={content.assistant} whatsapp={settings.whatsapp} />
             : current.id === "magaza" ? <ShopSection settings={settings} />
-            : current.id === "fiyat" ? <PriceSection />
+            : current.id === "fiyat" ? <PriceSection margin={await getCustomMargin()} rateKurus={quote.quote?.rateKurus ?? null} />
             : <OverviewSection products={products} settings={settings} content={content} />}
           <p className={styles.quoteLine}>
             {quote.quote ? <>Has altın satış: {formatPrice(quote.quote.rateKurus)} / gram · <time dateTime={quote.quote.observedAt}>{istanbulTime.format(new Date(quote.quote.observedAt))}</time></>

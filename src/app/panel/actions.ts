@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   addCategory, categoryNameLimit, changeBestSeller, deleteCatalogProduct, deleteCategory, deleteRequest, deleteSiteImage, getShopSettings,
-  getSiteContent, listCategories, productPhotoLimit, saveCatalogProduct, saveShopSettings, saveSiteContent, saveSiteImage, setProductPublished,
+  getSiteContent, listCategories, productPhotoLimit, saveCatalogProduct, saveCustomMargin, saveShopSettings, saveSiteContent, saveSiteImage, setProductPublished,
 } from "@/lib/catalog-store";
 import { foldText } from "@/lib/catalog-filter";
+import { marginLimitBasisPoints } from "@/lib/pricing";
 import { newCategoryOption } from "@/lib/categories";
 import { readInstagramHandle } from "@/lib/shop-links";
 import { isPanelSignedIn, signInToPanel, signOutOfPanel } from "@/lib/panel-auth";
@@ -98,6 +99,19 @@ export async function saveSettings(form: FormData) {
   await saveShopSettings({ whatsapp, address, website, phone, email, legalName, instagram });
   refreshStorefront();
   redirect("/panel?bolum=magaza&notice=settings-saved");
+}
+
+export async function saveMargin(form: FormData) {
+  await requirePanel();
+  const value = text(form, "margin").replace("%", "").replace(",", ".").trim();
+  const [whole, decimals = ""] = value.split(".");
+  const marginBasisPoints = Number(whole) * 100 + Number(decimals.padEnd(2, "0"));
+  if (!/^\d{1,2}(?:\.\d{1,2})?$/.test(value) || marginBasisPoints > marginLimitBasisPoints) {
+    redirect("/panel?bolum=fiyat&notice=margin-invalid");
+  }
+  await saveCustomMargin(marginBasisPoints);
+  refreshStorefront();
+  redirect("/panel?bolum=fiyat&notice=margin-saved");
 }
 
 async function readPhotos(form: FormData) {
