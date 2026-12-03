@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { CatalogProduct } from "@/lib/catalog-store";
+import { categories } from "@/lib/categories";
 import type { ChatData } from "@/lib/chat-engine";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
@@ -13,7 +14,6 @@ type AssistantProps = {
   content: AssistantContent;
   shop: { whatsapp: string; website: string; address: string; phone: string };
   productId: string;
-  categories: string[];
 };
 
 async function loadProducts() {
@@ -28,7 +28,7 @@ async function loadProducts() {
   }));
 }
 
-export function Assistant({ content, shop, productId, categories }: AssistantProps) {
+export function Assistant({ content, shop, productId }: AssistantProps) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
@@ -51,6 +51,6 @@ export function Assistant({ content, shop, productId, categories }: AssistantPro
       });
     });
     return () => { active = false; };
-  }, [content, shop, productId, categories]);
+  }, [content, shop, productId]);
   return <div className={styles.assistant} ref={root} />;
 }

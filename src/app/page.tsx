@@ -6,12 +6,11 @@ import { ProductImage } from "@/components/product-image";
 import { StorefrontFrame } from "@/components/storefront-frame";
 import styles from "@/components/storefront.module.css";
 import { catalogHref, readCatalogFilter } from "@/lib/catalog-filter";
-import { getQuoteStatus, getShopSettings, getSiteContent, listBestSellers, listCatalogProducts, listCategories } from "@/lib/catalog-store";
+import { categories } from "@/lib/categories";
+import { getShopSettings, getSiteContent, listBestSellers, listCatalogProducts } from "@/lib/catalog-store";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const categories = listCategories();
-  const filter = readCatalogFilter(await searchParams, categories);
-  const { quote } = getQuoteStatus();
+  const filter = readCatalogFilter(await searchParams);
   const settings = getShopSettings();
   const products = listCatalogProducts();
   const content = getSiteContent();
@@ -27,8 +26,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroVisual}>
             <Image
-              src={hero.imageId === null ? "/tasarim/antrasit.webp" : `/vitrin-gorseli/${hero.imageId}`}
-              alt={hero.imageId === null ? "Koyu taş üzerinde altın yüzükler" : ""}
+              src={hero.imageId === null ? "/tasarim/petrol.webp" : `/vitrin-gorseli/${hero.imageId}`}
+              alt={hero.imageId === null ? "Petrol mavisi kumaş üzerinde altın bilezikler takan bir el" : ""}
               fill
               preload
               sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1320px) 58vw, 765px"
@@ -69,7 +68,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </section>
         )}
 
-        <Catalog products={products} categories={categories} whatsapp={settings.whatsapp} website={settings.website} updatedAt={quote?.observedAt} {...filter} />
+        <Catalog products={products} whatsapp={settings.whatsapp} website={settings.website} {...filter} />
 
         <section id="iletisim" className={styles.contact} aria-labelledby="contact-title">
           <div className={styles.contactCopy}>

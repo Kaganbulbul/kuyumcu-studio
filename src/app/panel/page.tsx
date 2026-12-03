@@ -1,19 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { store } from "@/lib/catalog";
-import { getAdminProduct, getQuoteStatus, getShopSettings, getSiteContent, listAdminProducts, listCategories } from "@/lib/catalog-store";
+import { getAdminProduct, getQuoteStatus, getShopSettings, getSiteContent, listAdminProducts } from "@/lib/catalog-store";
 import { formatPrice } from "@/lib/format-price";
 import { isPanelConfigured, isPanelSignedIn } from "@/lib/panel-auth";
 import { login, logout } from "./actions";
 import { SubmitButton } from "./panel-controls";
 import { ProductForm, ProductList } from "./panel-products";
-import {
-  AssistantSection, BestSellersSection, CampaignSection, CategoriesSection, HeroSection, OverviewSection, PriceSection, RequestsSection, ShopSection,
-  istanbulTime,
-} from "./panel-sections";
+import { AssistantSection, BestSellersSection, CampaignSection, HeroSection, OverviewSection, PriceSection, RequestsSection, ShopSection, istanbulTime } from "./panel-sections";
 import styles from "./panel.module.css";
 
-export const metadata: Metadata = { title: `Mağaza paneli · ${store.fullName}` };
+export const metadata: Metadata = { title: "Mağaza paneli · Lâl Kuyumculuk" };
 
 const notices: Record<string, string> = {
   login: "Parola geçersiz.",
@@ -34,18 +30,12 @@ const notices: Record<string, string> = {
   "notice-failed": "Deneme bildirimi gönderilemedi. Erişim anahtarını, gönderen numarayı ve şablonu kontrol edin.",
   "notice-off": "Bildirim henüz kurulmadı. WhatsApp numarasını ve Business Platform bilgilerini girin.",
   "settings-saved": "Mağaza bilgileri kaydedildi.",
-  "category-saved": "Kategori eklendi ve vitrine yansıdı.",
-  "category-deleted": "Kategori silindi.",
-  "category-invalid": "Kategori adını en fazla 40 karakterle yazın.",
-  "category-exists": "Bu adla bir kategori zaten var.",
-  "category-in-use": "Bu kategoride ürün var. Önce ürünleri başka kategoriye taşıyın veya silin.",
 };
-const successes = new Set(["saved", "published", "deleted", "content-saved", "settings-saved", "request-deleted", "notice-sent", "category-saved", "category-deleted"]);
+const successes = new Set(["saved", "published", "deleted", "content-saved", "settings-saved", "request-deleted", "notice-sent"]);
 
 const sections = [
   { id: "ozet", label: "Özet" },
   { id: "urunler", label: "Ürünler" },
-  { id: "kategoriler", label: "Kategoriler" },
   { id: "cok-satanlar", label: "Çok satanlar" },
   { id: "talepler", label: "Talepler" },
   { id: "kampanya", label: "Kampanya" },
@@ -82,7 +72,6 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
   const current = sections.find((section) => section.id === requested) ?? sections[0];
   const edited = productId && productId !== "yeni" ? getAdminProduct(productId) : undefined;
   const products = listAdminProducts();
-  const categories = listCategories();
   const settings = getShopSettings();
   const content = getSiteContent();
   const quote = getQuoteStatus();
@@ -105,12 +94,11 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
         <main className={styles.main}>
           {message && <p className={styles.notice} data-ok={successes.has(notice) || undefined} role={successes.has(notice) ? "status" : "alert"}>{message}</p>}
           {quote.lastCheck?.succeeded === 0 && <p className={styles.notice} role="status">Son kur okuması başarısız. Kayıtlı fiyatlar korunuyor.</p>}
-          {productId ? <ProductForm key={edited?.id ?? "new"} product={edited} categories={categories} missing={productId !== "yeni" && !edited} />
-            : current.id === "urunler" ? <ProductList products={products} categories={categories} query={read("ara")} category={read("kategori")} state={read("durum")} />
-            : current.id === "kategoriler" ? <CategoriesSection />
+          {productId ? <ProductForm key={edited?.id ?? "new"} product={edited} missing={productId !== "yeni" && !edited} />
+            : current.id === "urunler" ? <ProductList products={products} query={read("ara")} category={read("kategori")} state={read("durum")} />
             : current.id === "cok-satanlar" ? <BestSellersSection products={products} content={content.bestSellers} />
             : current.id === "talepler" ? <RequestsSection whatsapp={settings.whatsapp} />
-            : current.id === "kampanya" ? <CampaignSection campaign={content.campaign} categories={categories} />
+            : current.id === "kampanya" ? <CampaignSection campaign={content.campaign} />
             : current.id === "vitrin" ? <HeroSection hero={content.hero} />
             : current.id === "whatsapp" ? <AssistantSection assistant={content.assistant} whatsapp={settings.whatsapp} />
             : current.id === "magaza" ? <ShopSection settings={settings} />

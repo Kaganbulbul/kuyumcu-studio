@@ -4,7 +4,6 @@ const search = document.getElementById("arama");
 const input = search.querySelector("input");
 const status = search.querySelector(".searchStatus");
 const list = search.querySelector(".searchResults");
-const suggestions = search.querySelector(".searchSuggestions");
 
 // Ignore accents so "yuzuk" finds "Yüzük".
 const fold = (value) => value.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
@@ -24,7 +23,6 @@ function renderResults() {
   }) : [];
   status.textContent = !words.length ? "Ürün adı veya çeşidi yaz."
     : found.length ? `${found.length} ürün bulundu` : "Aramana uygun ürün bulunamadı.";
-  suggestions.hidden = !words.length || found.length > 0;
   list.replaceChildren(...found.map(({ id, name, category, specs, price, image: photo }) => {
     const item = element("li");
     const link = element("a");
@@ -52,16 +50,9 @@ for (const dialog of document.querySelectorAll("dialog")) {
   });
 }
 input.addEventListener("input", renderResults);
-// Enter lists every matching product in the collection instead of opening the first one.
 search.querySelector("form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const term = input.value.trim();
-  if (!term) return;
-  search.close();
-  if (window.showSearch) window.showSearch(term);
-  // Static demo page, not a Next.js route.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  else location.href = `${root}?q=${encodeURIComponent(term)}#koleksiyon`;
+  list.querySelector("a")?.click();
 });
 search.addEventListener("close", () => {
   input.value = "";

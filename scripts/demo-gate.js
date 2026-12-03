@@ -102,8 +102,6 @@
     const page = load(key, config.page, "high");
     const primary = config.primary?.[mobile ? "mobile" : "full"];
     let image = primary && load(key, primary, "high").catch(() => null);
-    // Fonts are optional: the page keeps its fallback fonts if one cannot be loaded.
-    const fonts = (config.fonts ?? []).map((font) => load(key, font.path).then((bytes) => ({ ...font, bytes })).catch(() => null));
     const decrypted = await page;
     const unzipped = new Blob([decrypted]).stream().pipeThrough(new DecompressionStream("gzip"));
     const html = await new Response(unzipped).text();
@@ -130,12 +128,6 @@
       source.replaceWith(script);
     }
     images.watch(document);
-    for (const font of await Promise.all(fonts)) {
-      if (!font) continue;
-      const face = new FontFace(font.family, font.bytes, { weight: "300 700", style: font.style, display: "swap" });
-      document.fonts.add(face);
-      face.load().catch(() => {});
-    }
   }
   async function attempt(password) {
     document.body.dataset.state = "busy";

@@ -6,7 +6,7 @@ import { catalogHref } from "@/lib/catalog-filter";
 import { categoryTabs } from "@/lib/categories";
 import styles from "./storefront.module.css";
 
-export function CategoryTabs({ categories, category, query }: { categories: string[]; category: string; query: string }) {
+export function CategoryTabs({ category, query }: { category: string; query: string }) {
   const nav = useRef<HTMLElement>(null);
 
   // On narrow screens the row scrolls sideways, so keep the chosen category in view.
@@ -18,7 +18,7 @@ export function CategoryTabs({ categories, category, query }: { categories: stri
 
   return (
     <nav ref={nav} className={styles.filters} aria-label="Koleksiyon kategorileri">
-      {categoryTabs(categories).map((item) => (
+      {categoryTabs.map((item) => (
         <Link key={item} href={catalogHref(item, query)} aria-current={item === category ? "true" : undefined}>
           {item || "Tümü"}
         </Link>

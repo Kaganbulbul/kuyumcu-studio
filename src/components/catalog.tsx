@@ -3,7 +3,6 @@ import type { CatalogProduct } from "@/lib/catalog-store";
 import { catalogHref, matchesCatalogQuery } from "@/lib/catalog-filter";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
-import { clockIconPath } from "@/lib/shop-links";
 import { productWhatsApp } from "@/lib/whatsapp";
 import { productPhotoUrl } from "@/lib/photo-url";
 import { CategoryTabs } from "./category-tabs";
@@ -13,14 +12,10 @@ import styles from "./storefront.module.css";
 
 type ContactSettings = { whatsapp: string; website: string };
 
-const priceTime = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
-
-export function Catalog({ products, categories, whatsapp, website, category, query, updatedAt }: ContactSettings & {
+export function Catalog({ products, whatsapp, website, category, query }: ContactSettings & {
   products: CatalogProduct[];
-  categories: string[];
   category: string;
   query: string;
-  updatedAt?: string;
 }) {
   const visible = products.filter((product) =>
     (!category || product.category === category) &&
@@ -31,10 +26,7 @@ export function Catalog({ products, categories, whatsapp, website, category, que
     <section id="koleksiyon" className={styles.collection} aria-labelledby="collection-title">
       <div className={styles.collectionInner}>
         <div className={styles.collectionTop}>
-          <div className={styles.collectionHeading}>
-            <h2 id="collection-title">Koleksiyon</h2>
-            {updatedAt && <PriceTime value={updatedAt} />}
-          </div>
+          <h2 id="collection-title">Koleksiyon</h2>
           <form className={styles.search} action="/#koleksiyon" method="get" role="search" aria-label="Katalog">
             {category && <input type="hidden" name="kategori" value={category} />}
             <label className={styles.srOnly} htmlFor="catalog-search">Koleksiyonda ara</label>
@@ -42,7 +34,7 @@ export function Catalog({ products, categories, whatsapp, website, category, que
             <button type="submit">Ara</button>
           </form>
         </div>
-        <CategoryTabs categories={categories} category={category} query={query} />
+        <CategoryTabs category={category} query={query} />
         <div className={styles.results}>
           <p>{visible.length} ürün{query && ` · “${query}”`}</p>
           {(category || query) && <Link href={catalogHref()}>Filtreleri temizle</Link>}
@@ -50,28 +42,11 @@ export function Catalog({ products, categories, whatsapp, website, category, que
         {visible.length ? <ProductGrid key={`${category}/${query}`} products={visible} whatsapp={whatsapp} website={website} /> : (
           <div className={styles.empty}>
             <p>{query ? "Aramana uygun ürün bulunamadı." : "Bu kategoride henüz yayımlanmış ürün yok."}</p>
-            <p className={styles.suggestionTitle}>Bunlara göz atabilirsin:</p>
-            <ul className={styles.suggestions}>
-              {categories.filter((name) => name !== category && products.some((product) => product.category === name)).slice(0, 6).map((name) => (
-                <li key={name}><Link href={catalogHref(name)}>{name}</Link></li>
-              ))}
-              <li><Link href={catalogHref()}>Tüm ürünler</Link></li>
-            </ul>
+            {(category || query) && <Link href={catalogHref()}>Tüm ürünleri gör</Link>}
           </div>
         )}
       </div>
     </section>
-  );
-}
-
-/** When prices were last refreshed, so visitors can tell they are current. */
-export function PriceTime({ value }: { value: string }) {
-  return (
-    <p className={styles.priceTime} title="Fiyatların son güncellenme saati">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={clockIconPath} /></svg>
-      <span className={styles.srOnly}>Fiyatların son güncellenme saati:</span>
-      <time dateTime={value}>{priceTime.format(new Date(value))}</time>
-    </p>
   );
 }
 

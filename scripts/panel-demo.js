@@ -6,60 +6,6 @@ try {
   if (Array.isArray(saved)) products = saved;
 } catch { /* The example catalog is still available. */ }
 
-const categoriesKey = "altinyuva-panel-demo-categories-v1";
-let categories = JSON.parse(document.getElementById("panel-categories-seed").textContent);
-try {
-  const saved = JSON.parse(localStorage.getItem(categoriesKey));
-  if (Array.isArray(saved) && saved.every((name) => typeof name === "string")) categories = saved;
-} catch { /* The starting categories are still available. */ }
-const categoryList = document.getElementById("panel-categories");
-const categoryForm = document.getElementById("panel-category-form");
-const categorySelect = document.querySelector("#panel-product-form select[name=category]");
-const foldName = (value) => value.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
-
-function saveCategories(next) {
-  localStorage.setItem(categoriesKey, JSON.stringify(next));
-  categories = next;
-}
-
-function renderCategories() {
-  categorySelect.replaceChildren(...categories.map((name) => new Option(name, name)));
-  categoryList.replaceChildren(...categories.map((name) => {
-    const used = products.filter((product) => product.category === name).length;
-    const row = document.createElement("li");
-    row.className = "plainRow";
-    const details = document.createElement("div");
-    details.className = "listText";
-    const title = document.createElement("strong");
-    title.textContent = name;
-    const count = document.createElement("p");
-    count.textContent = used ? `${used} ürün` : "Ürün yok";
-    details.append(title, count);
-    const actions = document.createElement("div");
-    actions.className = "rowActions";
-    if (!used) {
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "secondary";
-      remove.textContent = "Sil";
-      remove.setAttribute("aria-label", `${name} kategorisini sil`);
-      remove.addEventListener("click", () => {
-        if (!confirm(`${name} kategorisi silinsin mi?`)) return;
-        try {
-          saveCategories(categories.filter((item) => item !== name));
-          renderCategories();
-          feedback("Kategori silindi.", true);
-        } catch {
-          feedback("Tarayıcı depolaması kapalı. Kategori silinemedi.");
-        }
-      });
-      actions.append(remove);
-    }
-    row.append(details, actions);
-    return row;
-  }));
-}
-
 const sections = [...document.querySelectorAll("[data-section]")];
 const nav = document.querySelector(".nav");
 const listView = document.querySelector("[data-product-list]");
@@ -103,7 +49,6 @@ function navigate(focus = false) {
 function edit(product) {
   editing = product;
   form.reset();
-  if (product && !categories.includes(product.category)) categorySelect.append(new Option(product.category, product.category));
   title.textContent = product ? "Ürünü düzenle" : "Yeni ürün";
   for (const field of ["name", "category", "material", "description"]) {
     if (product) form.elements.namedItem(field).value = product[field];
@@ -215,7 +160,6 @@ form.addEventListener("submit", async (event) => {
     products = next;
     showList();
     render();
-    renderCategories();
     listView.querySelector("h2").focus();
     feedback("Ürün bu tarayıcıya kaydedildi.", true);
   } catch {
@@ -232,25 +176,6 @@ document.querySelector("[data-cancel]").addEventListener("click", () => {
   feedback("");
   listView.querySelector("h2").focus();
 });
-categoryForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const field = categoryForm.elements.namedItem("name");
-  const name = field.value.replace(/\s+/g, " ").trim();
-  if (!name) return;
-  if (categories.some((item) => foldName(item) === foldName(name))) {
-    feedback("Bu adla bir kategori zaten var.");
-    return;
-  }
-  try {
-    saveCategories([...categories, name]);
-    categoryForm.reset();
-    renderCategories();
-    feedback("Kategori bu tarayıcıya kaydedildi.", true);
-  } catch {
-    feedback("Tarayıcı depolaması kapalı. Kategori kaydedilemedi.");
-  }
-});
 document.querySelector("[data-lock]").addEventListener("click", () => window.lalDemo.lock());
 render();
-renderCategories();
 navigate();

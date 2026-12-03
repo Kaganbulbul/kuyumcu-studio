@@ -12,10 +12,7 @@ Yerel kuyumculara, kendi ürünlerini yönetebilecekleri ve müşterileri WhatsA
 - Vitrinde panelden yönetilen kampanya şeridi, çok satanlar bölümü, üstüne gelince değişen ürün kareleri ve sağ altta WhatsApp düğmesi bulunur.
 - Müşteri demosu parola korumalı yayımlanır.
 - Sohbet ürün talebi için ad alır, WhatsApp mesajını mağaza numarasına hazırlar ve talebi panele kaydeder.
-- İlk mağaza Altınyuva Kuyumculuk & Mücevherat. Vitrin renkleri mağaza içinden alındı: antrasit üst şerit ve koyu bölümler, pirinç-altın vurgular, açık mermer zemin. Önceki petrol mavisi A tasarımının yerini aldı. Yazı tipleri ui-ux-pro-max önerisiyle başlıkta Cormorant, metinde Montserrat. Boş aramada kategori önerileri gösterilir.
-- Menüde en üstte tam sayfa yenileyen “Ana Sayfa”, kategoriler (“Tümü” ilk), slogan, Google Haritalar bağlantılı konum, iletişim ve “Bizi takip edin” başlıklı Instagram hesabı bulunur. Tarihçe bölümü kaldırıldı.
-- Arama Enter ile tüm eşleşen ürünleri listeler. Kategori adı aranırsa o kategori açılır.
-- Kuyumcu kategorileri panelden ekler ve siler. İçinde ürün olan kategori silinemez.
+- Kullanıcı açık zemin, soğuk gri ve petrol mavisi kullanan A tasarımını ana vitrin için seçti.
 
 ## Mevcut durum
 

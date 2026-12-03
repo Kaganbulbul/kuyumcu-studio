@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { matchesCatalogQuery } from "@/lib/catalog-filter";
-import { categoryNameLimit, productPhotoLimit, type AdminProduct } from "@/lib/catalog-store";
+import { productPhotoLimit, type AdminProduct } from "@/lib/catalog-store";
+import { categories } from "@/lib/categories";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
 import { photoByteLimit } from "@/lib/photo-upload";
 import { productPhotoUrl } from "@/lib/photo-url";
 import { deleteProduct, saveProduct, togglePublished } from "./actions";
-import { CategoryPicker, PhotoPicker, SubmitButton } from "./panel-controls";
+import { PhotoPicker, SubmitButton } from "./panel-controls";
 import styles from "./panel.module.css";
 
 const states: Record<string, (product: AdminProduct) => boolean> = {
@@ -25,7 +26,7 @@ export function Thumb({ product }: { product: AdminProduct }) {
   );
 }
 
-export function ProductList({ products, categories, query, category, state }: { products: AdminProduct[]; categories: string[]; query: string; category: string; state: string }) {
+export function ProductList({ products, query, category, state }: { products: AdminProduct[]; query: string; category: string; state: string }) {
   const visible = products.filter((product) =>
     (!category || product.category === category) &&
     (!Object.hasOwn(states, state) || states[state](product)) &&
@@ -72,7 +73,7 @@ export function ProductList({ products, categories, query, category, state }: { 
   );
 }
 
-export function ProductForm({ product, categories, missing }: { product?: AdminProduct; categories: string[]; missing: boolean }) {
+export function ProductForm({ product, missing }: { product?: AdminProduct; missing: boolean }) {
   if (missing) return <section className={styles.card}><h2>Ürün bulunamadı</h2><Link className={styles.back} href="/panel?bolum=urunler">Ürünlere dön</Link></section>;
   return (
     <>
@@ -88,9 +89,11 @@ export function ProductForm({ product, categories, missing }: { product?: AdminP
           <input type="hidden" name="revision" value={product?.revision ?? 0} />
           <div className={styles.columns}>
             <label>Ürün adı<input name="name" defaultValue={product?.name} required maxLength={100} /></label>
-            <CategoryPicker categories={categories} value={product?.category ?? ""} nameLimit={categoryNameLimit} />
+            <label>Kategori<select name="category" defaultValue={product?.category ?? ""} required>
+              <option value="" disabled>Kategori seçin</option>
+              {categories.map((category) => <option key={category}>{category}</option>)}
+            </select></label>
           </div>
-          <p className={styles.hint}><Link href="/panel?bolum=kategoriler">Kategorileri düzenle veya sil</Link></p>
           <label>Malzeme<input name="material" defaultValue={product?.material} maxLength={120} /></label>
           <label>Açıklama<textarea name="description" defaultValue={product?.description} rows={3} maxLength={1200} /></label>
           <fieldset>

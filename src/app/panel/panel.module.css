@@ -1,5 +1,5 @@
-.panel { --page: #f4f3f0; --ink: #1c1e21; --muted: #55585d; --accent: #1c1e21; --line: #d3d1cb; --radius-sm: 8px; --radius: 12px; --radius-lg: 18px; min-height: 100vh; background: var(--page); color: var(--ink); font: 16px/1.5 var(--font-montserrat), "Avenir Next", system-ui, sans-serif; }
-.panel h1, .panel h2 { font-family: var(--font-cormorant), "Iowan Old Style", Georgia, serif; font-weight: 600; letter-spacing: -.01em; }
+.panel { --page: #f4f6f4; --ink: #212d32; --muted: #4e595e; --accent: #0a4962; --line: #c7ceca; --radius-sm: 8px; --radius: 12px; --radius-lg: 18px; min-height: 100vh; background: var(--page); color: var(--ink); font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
+.panel h1, .panel h2 { font-family: "Iowan Old Style", Baskerville, "Palatino Linotype", Georgia, serif; font-weight: 400; letter-spacing: -.01em; }
 .panel h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.1; }
 .panel h2 { font-size: 1.5rem; line-height: 1.15; }
 .panel p { color: inherit; }
@@ -11,7 +11,7 @@
 .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; max-width: 1240px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 60px; align-items: start; }
 .nav { position: sticky; top: 16px; display: grid; gap: 2px; }
 .nav a { display: flex; align-items: center; min-height: 46px; padding: 8px 14px; font-size: .95rem; font-weight: 600; }
-.nav a:hover { background: #e9e7e2; }
+.nav a:hover { background: #e4e9e6; }
 .nav a[aria-current] { background: var(--accent); color: #fff; }
 .main { min-width: 0; display: grid; gap: 18px; }
 .card { min-width: 0; padding: clamp(16px, 2.6vw, 28px); border: 1px solid var(--line); background: #fff; }
@@ -89,4 +89,3 @@
 .nav a, .primary, .secondary, .danger, .notice, .form fieldset, .facts div, .quick a, .photos img, .heroImage, .preview { border-radius: var(--radius); }
 .card { border-radius: var(--radius-lg); }
 .thumb { overflow: hidden; }
-.categoryPicker { display: grid; gap: 12px; align-content: start; }

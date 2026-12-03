@@ -3,12 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  addCategory, categoryNameLimit, changeBestSeller, deleteCatalogProduct, deleteCategory, deleteRequest, deleteSiteImage, getShopSettings,
-  getSiteContent, listCategories, productPhotoLimit, saveCatalogProduct, saveShopSettings, saveSiteContent, saveSiteImage, setProductPublished,
+  changeBestSeller, deleteCatalogProduct, deleteRequest, deleteSiteImage, getShopSettings, getSiteContent, productPhotoLimit, saveCatalogProduct,
+  saveShopSettings, saveSiteContent, saveSiteImage, setProductPublished,
 } from "@/lib/catalog-store";
-import { foldText } from "@/lib/catalog-filter";
-import { newCategoryOption } from "@/lib/categories";
-import { readInstagramHandle } from "@/lib/shop-links";
+import { categories } from "@/lib/categories";
 import { isPanelSignedIn, signInToPanel, signOutOfPanel } from "@/lib/panel-auth";
 import { photoByteLimit, prepareProductPhoto, prepareSiteImage } from "@/lib/photo-upload";
 import { notifyShop } from "@/lib/whatsapp-notify";
@@ -25,28 +23,6 @@ function refreshStorefront() {
 
 async function requirePanel() {
   if (!(await isPanelSignedIn())) redirect("/panel");
-}
-
-function categoryName(value: string) {
-  const name = value.replace(/\s+/g, " ").trim();
-  return name && name.length <= categoryNameLimit && name !== newCategoryOption ? name : "";
-}
-
-export async function createCategory(form: FormData) {
-  await requirePanel();
-  const name = categoryName(text(form, "name"));
-  if (!name) redirect("/panel?bolum=kategoriler&notice=category-invalid");
-  if (!addCategory(name)) redirect("/panel?bolum=kategoriler&notice=category-exists");
-  refreshStorefront();
-  redirect("/panel?bolum=kategoriler&notice=category-saved");
-}
-
-export async function removeCategory(form: FormData) {
-  await requirePanel();
-  const result = deleteCategory(text(form, "name"));
-  if (result === "in-use") redirect("/panel?bolum=kategoriler&notice=category-in-use");
-  refreshStorefront();
-  redirect("/panel?bolum=kategoriler&notice=category-deleted");
 }
 
 function productId(form: FormData) {
@@ -87,13 +63,13 @@ export async function saveSettings(form: FormData) {
   const phone = text(form, "phone");
   const email = text(form, "email");
   const legalName = text(form, "legalName");
-  const instagram = readInstagramHandle(text(form, "instagram"));
+  const history = text(form, "history");
   if ((whatsapp && !/^[1-9]\d{7,14}$/.test(whatsapp)) || address.length > 300 || website === null ||
       (phone && !/^\+?[0-9 ()-]{7,20}$/.test(phone)) || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
-      email.length > 120 || legalName.length > 200 || instagram === null) {
+      email.length > 120 || legalName.length > 200 || history.length > 1500) {
     redirect("/panel?bolum=magaza&notice=settings-invalid");
   }
-  saveShopSettings({ whatsapp, address, website, phone, email, legalName, instagram });
+  saveShopSettings({ whatsapp, address, website, phone, email, legalName, history });
   refreshStorefront();
   redirect("/panel?bolum=magaza&notice=settings-saved");
 }
@@ -114,7 +90,7 @@ export async function saveProduct(form: FormData) {
   const revision = Number(text(form, "revision"));
   const editor = id ? `/panel?urun=${encodeURIComponent(id)}&` : "/panel?urun=yeni&";
   const name = text(form, "name");
-  let category = text(form, "category");
+  const category = text(form, "category");
   const material = text(form, "material");
   const description = text(form, "description");
   const grams = text(form, "grams").replace(",", ".");
@@ -126,14 +102,7 @@ export async function saveProduct(form: FormData) {
   const purityMillesimal = Number(purity);
   const additionalMillesimal = Number(additional);
 
-  if (category === newCategoryOption) {
-    const created = categoryName(text(form, "newCategory"));
-    if (!created) redirect(editor + "notice=category-invalid#urun-formu");
-    // Picking an existing name again reuses that category.
-    category = addCategory(created) ?? listCategories().find((existing) => foldText(existing) === foldText(created)) ?? "";
-    refreshStorefront();
-  }
-  if (!name || name.length > 100 || !listCategories().includes(category) || material.length > 120 ||
+  if (!name || name.length > 100 || !categories.includes(category) || material.length > 120 ||
       description.length > 1200 || !Number.isSafeInteger(revision) || revision < 0) {
     redirect(editor + "notice=invalid#urun-formu");
   }
@@ -204,7 +173,7 @@ export async function saveCampaign(form: FormData) {
   const active = form.has("active");
   const validDay = (day: string) => !day || (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)));
   if (messages.length > campaignMessageLimit || messages.some((item) => item.length > 120) ||
-      (active && messages.length === 0) || !campaignTargets(listCategories()).some((item) => item.value === target) ||
+      (active && messages.length === 0) || !campaignTargets.some((item) => item.value === target) ||
       !/^#[0-9a-f]{6}$/.test(color) || (icon && !Object.hasOwn(campaignIcons, icon)) || !validDay(startsOn) || !validDay(endsOn) || (startsOn && endsOn && startsOn > endsOn)) {
     redirect("/panel?bolum=kampanya&notice=campaign-invalid");
   }

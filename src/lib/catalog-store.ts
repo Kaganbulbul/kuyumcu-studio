@@ -3,8 +3,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { products } from "./catalog.ts";
-import { defaultCategories } from "./categories.ts";
-import { foldText } from "./catalog-filter.ts";
+import { categories } from "./categories.ts";
 import { evaluatePrice } from "./pricing.ts";
 import { demoPricing } from "./demo-pricing.ts";
 import { defaultSiteContent, type SiteContent } from "./site-content.ts";
@@ -221,20 +220,6 @@ function withCatalog<T>(operation: (db: DatabaseSync) => T): T {
         `);
       });
     }
-    if (schemaVersion() === 10) {
-      transaction(db, () => {
-        if (schemaVersion() !== 10) return;
-        db.exec(`
-          CREATE TABLE categories (name TEXT PRIMARY KEY, position INTEGER NOT NULL) STRICT;
-          ALTER TABLE shop_settings ADD COLUMN instagram TEXT NOT NULL DEFAULT '';
-        `);
-        const used = (db.prepare("SELECT DISTINCT category FROM products ORDER BY rowid").all() as { category: string }[])
-          .map((row) => row.category);
-        const insert = db.prepare("INSERT INTO categories (name, position) VALUES (?, ?) ON CONFLICT(name) DO NOTHING");
-        [...defaultCategories, ...used].forEach((name, position) => insert.run(name, position));
-        db.exec("PRAGMA user_version = 11");
-      });
-    }
     return operation(db);
   } finally {
     db.close();
@@ -275,42 +260,6 @@ function addDemoCatalog(db: DatabaseSync) {
   }
 }
 
-// Products follow the order of their category. Products in a missing category go last.
-const categoryOrder = "COALESCE((SELECT position FROM categories WHERE categories.name = products.category), 1e9)";
-
-export function listCategories() {
-  return withCatalog((db) => (db.prepare("SELECT name FROM categories ORDER BY position, name").all() as { name: string }[])
-    .map((row) => row.name));
-}
-
-export function listCategoryCounts() {
-  return withCatalog((db) => (db.prepare(`
-    SELECT name, (SELECT count(*) FROM products WHERE products.category = categories.name) AS products
-    FROM categories ORDER BY position, name
-  `).all() as { name: string; products: number }[]).map((row) => ({ ...row })));
-}
-
-export const categoryNameLimit = 40;
-
-/** Returns the stored name, or undefined when a category with the same name already exists. */
-export function addCategory(name: string) {
-  return withCatalog((db) => transaction(db, () => {
-    const names = (db.prepare("SELECT name FROM categories").all() as { name: string }[]).map((row) => row.name);
-    if (names.some((existing) => foldText(existing) === foldText(name))) return undefined;
-    const next = db.prepare("SELECT COALESCE(max(position) + 1, 0) AS position FROM categories").get() as { position: number };
-    db.prepare("INSERT INTO categories (name, position) VALUES (?, ?)").run(name, next.position);
-    return name;
-  }));
-}
-
-export function deleteCategory(name: string) {
-  return withCatalog((db) => transaction(db, () => {
-    const used = db.prepare("SELECT count(*) AS count FROM products WHERE category = ?").get(name) as { count: number };
-    if (used.count > 0) return "in-use" as const;
-    return db.prepare("DELETE FROM categories WHERE name = ?").run(name).changes ? "deleted" as const : "missing" as const;
-  }));
-}
-
 const publicProductFields = `id, name, category, material, description, price_kurus AS priceKurus,
   (SELECT group_concat(photo.id ORDER BY photo.position) FROM product_photos AS photo WHERE photo.product_id = products.id) AS photoList,
   best_seller_rank AS bestSellerRank, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal`;
@@ -324,8 +273,9 @@ function readProduct<T extends CatalogProduct>(row: Record<string, unknown>) {
 
 export function listCatalogProducts() {
   return withCatalog((db) => {
-    const rows = db.prepare(`SELECT ${publicProductFields} FROM products WHERE published = 1 ORDER BY ${categoryOrder}, rowid`).all();
-    return rows.map((row) => readProduct<CatalogProduct>(row));
+    const rows = db.prepare(`SELECT ${publicProductFields} FROM products WHERE published = 1 ORDER BY rowid`).all();
+    const list = rows.map((row) => readProduct<CatalogProduct>(row));
+    return list.sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category));
   });
 }
 
@@ -418,8 +368,9 @@ export type AdminProduct = CatalogProduct & {
 };
 
 export function listAdminProducts() {
-  return withCatalog((db) => db.prepare(`SELECT ${adminProductFields} FROM products ORDER BY ${categoryOrder}, rowid`).all()
-    .map((row) => readProduct<AdminProduct>(row)));
+  return withCatalog((db) => db.prepare(`SELECT ${adminProductFields} FROM products ORDER BY rowid`).all()
+    .map((row) => readProduct<AdminProduct>(row))
+    .sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category)));
 }
 
 export function getAdminProduct(id: string) {
@@ -438,30 +389,30 @@ export type ShopSettings = {
   phone: string;
   email: string;
   legalName: string;
-  instagram: string;
+  history: string;
 };
 
 export function getShopSettings(): ShopSettings {
   return withCatalog((db) => {
     const row = db.prepare(`
-      SELECT whatsapp, address, website, phone, email, legal_name AS legalName, instagram
+      SELECT whatsapp, address, website, phone, email, legal_name AS legalName, history
       FROM shop_settings WHERE id = 1
     `).get() as ShopSettings | undefined;
     // SQLite rows have a null prototype. Client components need plain objects.
-    return row ? { ...row } : { whatsapp: "", address: "", website: "", phone: "", email: "", legalName: "", instagram: "" };
+    return row ? { ...row } : { whatsapp: "", address: "", website: "", phone: "", email: "", legalName: "", history: "" };
   });
 }
 
 export function saveShopSettings(settings: ShopSettings) {
   withCatalog((db) => db.prepare(`
-    INSERT INTO shop_settings (id, whatsapp, address, website, phone, email, legal_name, instagram)
+    INSERT INTO shop_settings (id, whatsapp, address, website, phone, email, legal_name, history)
     VALUES (1, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET whatsapp = excluded.whatsapp, address = excluded.address,
       website = excluded.website, phone = excluded.phone, email = excluded.email,
-      legal_name = excluded.legal_name, instagram = excluded.instagram
+      legal_name = excluded.legal_name, history = excluded.history
   `).run(
     settings.whatsapp, settings.address, settings.website, settings.phone,
-    settings.email, settings.legalName, settings.instagram,
+    settings.email, settings.legalName, settings.history,
   ));
 }
 

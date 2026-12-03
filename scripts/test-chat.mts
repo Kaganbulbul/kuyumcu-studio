@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { products } from "../src/lib/catalog.ts";
-import { defaultCategories as categories } from "../src/lib/categories.ts";
+import { categories } from "../src/lib/categories.ts";
 import { answerChat, anonymousName, askAbout, readName, skipName, visitorMessage, type ChatData, type ChatState } from "../src/lib/chat-engine.ts";
 import { demoPricing } from "../src/lib/demo-pricing.ts";
 import { formatPrice } from "../src/lib/format-price.ts";
