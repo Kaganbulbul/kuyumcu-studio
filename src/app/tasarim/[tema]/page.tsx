@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { keepPricesFresh } from "@/lib/quote-refresh";
 import { products as demoProducts } from "@/lib/catalog";
 import { listCatalogProducts } from "@/lib/catalog-store";
 import { formatSpecs } from "@/lib/format-specs";
@@ -18,6 +19,7 @@ export default async function DesignPage({ params }: { params: Promise<{ tema: s
   const { tema } = await params;
   if (tema !== "petrol" && tema !== "antrasit") notFound();
   await connection();
+  await keepPricesFresh();
   const catalog = await listCatalogProducts();
   const products = previewCategories.map((category) => catalog.find((product) => product.category === category))
     .filter((product) => product !== undefined)

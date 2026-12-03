@@ -24,7 +24,7 @@ process.env.KUYUMCU_DB_PATH = join(testDirectory, "catalog.sqlite");
 const password = randomBytes(24).toString("base64url");
 const origin = "http://127.0.0.1:" + port;
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", port], {
-  cwd, env: { ...process.env, WHATSAPP_TOKEN: "", KUYUMCU_ADMIN_PASSWORD: password }, stdio: ["ignore", "inherit", "inherit"],
+  cwd, env: { ...process.env, WHATSAPP_TOKEN: "", KUYUMCU_ADMIN_PASSWORD: password, KUYUMCU_VISIT_QUOTES: "off" }, stdio: ["ignore", "inherit", "inherit"],
 });
 const serverClosed = once(server, "close");
 let cookie = "";

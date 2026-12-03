@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { keepPricesFresh } from "@/lib/quote-refresh";
 import { ProductGrid } from "@/components/catalog";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductImage } from "@/components/product-image";
@@ -16,6 +17,7 @@ import { productWhatsApp } from "@/lib/whatsapp";
 export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
   const { id } = await params;
   await connection();
+  await keepPricesFresh();
   const product = await getCatalogProduct(id);
   if (!product) notFound();
 

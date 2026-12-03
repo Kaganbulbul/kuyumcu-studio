@@ -65,7 +65,7 @@ Vercel ortam değişkenleri:
 - `SITE_PASSWORD`: Tanımlıysa vitrin önce bu parolayı sorar (`/giris`). Panel, kur yenileme ve sağlık adresi hariçtir. Aynı IP’den 15 dakikada 10 hatalı denemeden sonra site ve panel girişi kilitlenir.
 - `CRON_SECRET`: En az 20 karakterli rastgele değer. Kur yenileme adresini korur.
 
-Kur, `/api/kur-yenile` adresiyle yenilenir. [`kur-yenile.yml`](.github/workflows/kur-yenile.yml) bu adresi 10 dakikada bir çağırır. GitHub deposunda `SITE_URL` değişkeni (örneğin `https://proje.vercel.app`) ve aynı `CRON_SECRET` gizli değeri tanımlanmalıdır. Zamanlanmış GitHub işleri yalnızca `main` dalından çalışır, GitHub bunları birkaç dakika geciktirebilir. Depoda 60 gün hareket olmazsa GitHub zamanlamayı durdurur.
+Kur, `/api/kur-yenile` adresiyle yenilenir. [`kur-yenile.yml`](.github/workflows/kur-yenile.yml) bu adresi 10 dakikada bir çağırır. GitHub deposunda `SITE_URL` değişkeni (örneğin `https://proje.vercel.app`) ve aynı `CRON_SECRET` gizli değeri tanımlanmalıdır. Zamanlanmış GitHub işleri yalnızca `main` dalından çalışır, GitHub bunları birkaç dakika geciktirebilir. Depoda 60 gün hareket olmazsa GitHub zamanlamayı durdurur. GitHub zamanlaması saatlerce hiç çalışmayabildiği için vitrin ziyaretleri de kuru kontrol eder: son kontrol 1 dakikadan eskiyse kur yanıttan sonra arka planda yenilenir, 10 dakikadan eskiyse sayfa yeni fiyatı bekleyip gösterir. `KUYUMCU_VISIT_QUOTES=off` bu ziyaret kontrolünü kapatır (testler sabit kurla çalışır).
 
 Vercel'in ücretsiz Hobby planı kişisel ve ticari olmayan kullanım içindir. Gerçek mağaza yayınından önce plan yeniden değerlendirilmelidir.
 

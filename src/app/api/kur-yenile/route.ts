@@ -1,7 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { connection } from "next/server";
-import { applyCatalogQuote, recordQuoteFailure } from "@/lib/catalog-store";
-import { fetchHasAltinSalesQuote } from "@/lib/ozan-doviz";
+import { refreshPrices } from "@/lib/quote-refresh";
 
 // The hosted version of `npm run prices`: a scheduler calls this every 10 minutes
 // with "Authorization: Bearer <CRON_SECRET>". Vercel Cron sends that header itself.
@@ -15,15 +14,10 @@ function authorized(request: Request) {
 export async function GET(request: Request) {
   await connection();
   if (!authorized(request)) return Response.json({ status: "unauthorized" }, { status: 401 });
-  const startedAt = new Date().toISOString();
-  let quoteKurusPerGram: number;
   try {
-    ({ quoteKurusPerGram } = await fetchHasAltinSalesQuote());
+    return Response.json(await refreshPrices());
   } catch {
     // Saved prices stay as they are. The panel shows the failed check.
-    await recordQuoteFailure(startedAt);
     return Response.json({ status: "quote-failed" }, { status: 502 });
   }
-  const result = await applyCatalogQuote(quoteKurusPerGram, startedAt);
-  return Response.json({ ...result, quoteKurusPerGram, observedAt: startedAt });
 }

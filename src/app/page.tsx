@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { keepPricesFresh } from "@/lib/quote-refresh";
 import { BestSellersRail } from "@/components/best-sellers";
 import { Catalog, ProductCards } from "@/components/catalog";
 import { ProductImage } from "@/components/product-image";
@@ -11,6 +12,7 @@ import { getQuoteStatus, getShopSettings, getSiteContent, listBestSellers, listC
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   await connection();
+  await keepPricesFresh();
   const categories = await listCategories();
   const filter = readCatalogFilter(await searchParams, categories);
   const { quote } = await getQuoteStatus();
