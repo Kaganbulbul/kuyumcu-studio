@@ -109,7 +109,7 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
           {message && <p className={styles.notice} data-ok={successes.has(notice) || undefined} role={successes.has(notice) ? "status" : "alert"}>{message}</p>}
           {quote.lastCheck?.succeeded === 0 && <p className={styles.notice} role="status">Son kur okuması başarısız. Kayıtlı fiyatlar korunuyor.</p>}
           {productId ? <ProductForm key={edited?.id ?? "new"} product={edited} categories={categories} missing={productId !== "yeni" && !edited} />
-            : current.id === "urunler" ? <ProductList products={products} categories={categories} query={read("ara")} category={read("kategori")} state={read("durum")} />
+            : current.id === "urunler" ? <ProductList products={products} categories={categories} query={read("ara")} category={read("kategori")} state={read("durum")} order={read("sirala")} />
             : current.id === "kategoriler" ? <CategoriesSection />
             : current.id === "cok-satanlar" ? <BestSellersSection products={products} content={content.bestSellers} />
             : current.id === "talepler" ? <RequestsSection whatsapp={settings.whatsapp} />

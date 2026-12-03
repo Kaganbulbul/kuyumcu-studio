@@ -7,7 +7,7 @@ import { formatSpecs } from "@/lib/format-specs";
 import { photoByteLimit } from "@/lib/photo-upload";
 import { productPhotoUrl } from "@/lib/photo-url";
 import { deleteProduct, saveProduct, togglePublished } from "./actions";
-import { CategoryPicker, PhotoPicker, SubmitButton } from "./panel-controls";
+import { CategoryPicker, PhotoPicker, PurityPicker, SubmitButton } from "./panel-controls";
 import styles from "./panel.module.css";
 
 const states: Record<string, (product: AdminProduct) => boolean> = {
@@ -25,11 +25,20 @@ export function Thumb({ product }: { product: AdminProduct }) {
   );
 }
 
-export function ProductList({ products, categories, query, category, state }: { products: AdminProduct[]; categories: string[]; query: string; category: string; state: string }) {
+// Products are numbered in the order they were added, so "newest" is the highest number.
+const orders: Record<string, (a: AdminProduct, b: AdminProduct) => number> = {
+  yeni: (a, b) => b.addedOrder - a.addedOrder,
+  eski: (a, b) => a.addedOrder - b.addedOrder,
+};
+
+export function ProductList({ products, categories, query, category, state, order }: {
+  products: AdminProduct[]; categories: string[]; query: string; category: string; state: string; order: string;
+}) {
   const visible = products.filter((product) =>
     (!category || product.category === category) &&
     (!Object.hasOwn(states, state) || states[state](product)) &&
     matchesCatalogQuery([product.name, product.category, product.material], query));
+  if (Object.hasOwn(orders, order)) visible.sort(orders[order]);
 
   return (
     <section className={styles.card}>
@@ -41,6 +50,9 @@ export function ProductList({ products, categories, query, category, state }: { 
         <label>Durum<select name="durum" defaultValue={state}>
           <option value="">Tümü</option><option value="yayinda">Yayında</option><option value="taslak">Taslak</option>
           <option value="fotografsiz">Fotoğrafı yok</option><option value="fiyatsiz">Fiyatı yok</option>
+        </select></label>
+        <label>Sıralama<select name="sirala" defaultValue={order}>
+          <option value="">Kategoriye göre</option><option value="yeni">En yeni</option><option value="eski">En eski</option>
         </select></label>
         <button className={styles.secondary}>Göster</button>
       </form>
@@ -91,7 +103,7 @@ export function ProductForm({ product, categories, missing }: { product?: AdminP
             <CategoryPicker categories={categories} value={product?.category ?? ""} nameLimit={categoryNameLimit} />
           </div>
           <p className={styles.hint}><Link href="/panel?bolum=kategoriler">Kategorileri düzenle veya sil</Link></p>
-          <label>Malzeme<input name="material" defaultValue={product?.material} maxLength={120} /></label>
+          <label>Detaylı isim<input name="material" defaultValue={product?.material} maxLength={120} /></label>
           <label>Açıklama<textarea name="description" defaultValue={product?.description} rows={3} maxLength={1200} /></label>
           <fieldset>
             <legend>Fotoğraflar</legend>
@@ -114,8 +126,8 @@ export function ProductForm({ product, categories, missing }: { product?: AdminP
             <p className={styles.hint}>Fiyat hesaplanacaksa üç alanı da doldurun. Gram ve ayar vitrinde görünür, ek milyem görünmez. Ek milyem yoksa 0 yazın.</p>
             <div className={styles.columns}>
               <label>Gram<input name="grams" inputMode="decimal" defaultValue={product?.weightMilligrams == null ? "" : product.weightMilligrams / 1000} /></label>
-              <label>Ayar milyemi<input name="purity" inputMode="numeric" defaultValue={product?.purityMillesimal ?? ""} placeholder="916" /></label>
-              <label>Ek milyem<input name="additional" inputMode="numeric" defaultValue={product?.additionalMillesimal ?? ""} placeholder="300" /></label>
+              <PurityPicker value={product?.purityMillesimal ?? null} />
+              <label>Ek milyem<input name="additional" inputMode="numeric" defaultValue={product?.additionalMillesimal ?? ""} placeholder="Örneğin 300" /></label>
             </div>
           </fieldset>
           <label className={styles.check}><input name="published" type="checkbox" defaultChecked={Boolean(product?.published)} />Vitrinde yayımla</label>

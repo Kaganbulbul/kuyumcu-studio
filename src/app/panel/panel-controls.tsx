@@ -133,6 +133,27 @@ export function CampaignPreview({ initial, children }: { initial: Campaign; chil
 }
 
 /** Category select with a "new category" choice that asks for the name right there. */
+const purityChoices = [333, 585, 916];
+const manualPurity = "elle";
+
+/** Common gold purities, or any other value typed by hand. Empty means the product has no price. */
+export function PurityPicker({ value }: { value: number | null }) {
+  const initial = value === null ? "" : purityChoices.includes(value) ? String(value) : manualPurity;
+  const [choice, setChoice] = useState(initial);
+  return (
+    <div className={styles.categoryPicker}>
+      <label>Ayar milyemi<select name={choice === manualPurity ? undefined : "purity"} value={choice} onChange={(event) => setChoice(event.target.value)}>
+        <option value="">Seçin</option>
+        {purityChoices.map((purity) => <option key={purity} value={purity}>{purity}</option>)}
+        <option value={manualPurity}>Elle yaz</option>
+      </select></label>
+      {choice === manualPurity && (
+        <label>Milyem<input name="purity" inputMode="numeric" pattern="\d{1,4}" required defaultValue={value ?? ""} placeholder="Örneğin 750" autoFocus={initial !== manualPurity} /></label>
+      )}
+    </div>
+  );
+}
+
 export function CategoryPicker({ categories, value, nameLimit }: { categories: string[]; value: string; nameLimit: number }) {
   const [creating, setCreating] = useState(false);
   return (

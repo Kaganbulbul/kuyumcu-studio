@@ -78,7 +78,7 @@ export async function panelDemo(seal: (bytes: Buffer) => string, categories: str
               <label>Ürün adı<input name="name" required maxlength="80"></label>
               <label>Kategori<select name="category" required></select></label>
             </div>
-            <label>Malzeme<input name="material" maxlength="80"></label>
+            <label>Detaylı isim<input name="material" maxlength="80"></label>
             <label>Açıklama<textarea name="description" rows="3" maxlength="600"></textarea></label>
             <label>Fotoğraf<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint"></label>
             <p id="photo-hint" class="hint">Bir adet JPEG, PNG veya WebP. En fazla 8 MB.</p>

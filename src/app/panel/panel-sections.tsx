@@ -83,7 +83,7 @@ export function BestSellersSection({ products, content }: { products: AdminProdu
         <form action={saveBestSellers} className={styles.form}>
           <label className={styles.check}><input name="active" type="checkbox" defaultChecked={content.active} />Ana sayfada göster</label>
           <label>Bölüm başlığı<input name="title" defaultValue={content.title} required maxLength={60} /></label>
-          <label>Kısa not<input name="note" defaultValue={content.note} maxLength={160} /></label>
+          <label>Çok satanlar metni<input name="note" defaultValue={content.note} maxLength={160} /></label>
           <SubmitButton>Bölümü kaydet</SubmitButton>
         </form>
       </section>

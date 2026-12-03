@@ -482,12 +482,14 @@ export function saveCustomMargin(marginBasisPoints: number) {
 }
 
 const adminProductFields = `${publicProductFields}, published, revision,
-  additional_millesimal AS additionalMillesimal`;
+  additional_millesimal AS additionalMillesimal, rowid AS addedOrder`;
 
 export type AdminProduct = CatalogProduct & {
   published: number;
   revision: number;
   additionalMillesimal: number | null;
+  /** Grows with every added product; used to sort by newest or oldest. */
+  addedOrder: number;
 };
 
 export function listAdminProducts() {
