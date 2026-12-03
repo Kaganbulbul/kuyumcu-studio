@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { catalogHref, matchesCatalogQuery } from "@/lib/catalog-filter";
 import type { CatalogProduct, ShopSettings } from "@/lib/catalog-store";
+import { store } from "@/lib/catalog";
 import { categoryTabs } from "@/lib/categories";
 import { formatPrice } from "@/lib/format-price";
 import { formatSpecs } from "@/lib/format-specs";
+import { instagramHref, mapsHref } from "@/lib/shop-links";
 import { ProductImage } from "./product-image";
 import styles from "./storefront.module.css";
 
-export function SiteMenu({ settings }: { settings: ShopSettings }) {
+export function SiteMenu({ settings, categories }: { settings: ShopSettings; categories: string[] }) {
   const menu = useRef<HTMLDialogElement>(null);
   const closeMenu = () => menu.current?.close();
 
@@ -19,34 +21,42 @@ export function SiteMenu({ settings }: { settings: ShopSettings }) {
       <button type="button" className={styles.iconButton} aria-label="Menüyü aç" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
       </button>
-      <ProductSearch />
+      <ProductSearch categories={categories} />
 
-      <dialog ref={menu} className={styles.drawer} aria-labelledby="menu-title" onClick={(event) => event.target === event.currentTarget && closeMenu()}>
+      <dialog ref={menu} className={styles.drawer} aria-label="Menü" onClick={(event) => event.target === event.currentTarget && closeMenu()}>
         <div className={styles.drawerBody}>
           <div className={styles.drawerTop}>
-            <h2 id="menu-title">Koleksiyon</h2>
+            {/* A full page load, so the visitor starts from the top as on a first visit. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the reload is intended */}
+            <a className={styles.drawerHome} href="/">Ana Sayfa</a>
             <button type="button" className={styles.iconButton} aria-label="Menüyü kapat" onClick={closeMenu}><CloseIcon /></button>
           </div>
-          <nav aria-label="Koleksiyon çeşitleri">
+          <h2 id="menu-title" className={styles.drawerHeading}>Koleksiyon</h2>
+          <nav aria-labelledby="menu-title">
             <ul className={styles.drawerList}>
-              {categoryTabs.map((category) => (
+              {categoryTabs(categories).map((category) => (
                 <li key={category}><Link href={catalogHref(category)} onClick={closeMenu}>{category || "Tümü"}</Link></li>
               ))}
             </ul>
           </nav>
           <section aria-labelledby="menu-store">
             <h2 id="menu-store">Mağazamız</h2>
-            <h3>Tarihçemiz</h3>
-            <p>{settings.history || "Mağaza tarihçesi henüz eklenmedi."}</p>
+            <p className={styles.drawerSlogan}>{store.slogan}</p>
             <h3>Konum</h3>
             {settings.address ? (
-              <p>{settings.address}<br /><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.address)}`} target="_blank" rel="noreferrer">Haritada aç</a></p>
+              <p>{settings.address}<br /><a className={styles.drawerMap} href={mapsHref(settings.address)} target="_blank" rel="noreferrer"><PinIcon />Google Haritalar’da aç</a></p>
             ) : <p>Mağaza adresi henüz eklenmedi.</p>}
             <h3>İletişim</h3>
             {settings.phone && <p><a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>{settings.phone}</a></p>}
             {settings.whatsapp && <p><a href={`https://wa.me/${settings.whatsapp}`}>WhatsApp’tan yaz</a></p>}
             {settings.email && <p><a href={`mailto:${settings.email}`}>{settings.email}</a></p>}
             {!settings.phone && !settings.whatsapp && !settings.email && <p>İletişim numarası henüz eklenmedi.</p>}
+            {settings.instagram && (
+              <>
+                <h3>Bizi takip edin</h3>
+                <p><a className={styles.drawerMap} href={instagramHref(settings.instagram)} target="_blank" rel="noreferrer"><InstagramIcon />@{settings.instagram}</a></p>
+              </>
+            )}
           </section>
           <Link className={styles.drawerLegal} href="/kvkk" onClick={closeMenu}>KVKK aydınlatma metni</Link>
         </div>
@@ -55,7 +65,7 @@ export function SiteMenu({ settings }: { settings: ShopSettings }) {
   );
 }
 
-function ProductSearch() {
+function ProductSearch({ categories }: { categories: string[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [products, setProducts] = useState<CatalogProduct[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -98,6 +108,16 @@ function ProductSearch() {
             <button type="button" className={styles.iconButton} aria-label="Aramayı kapat" onClick={close}><CloseIcon /></button>
           </form>
           <p className={styles.searchStatus} role="status">{status}</p>
+          {term && products && !results.length && (
+            <div className={styles.searchSuggestions}>
+              <p className={styles.suggestionTitle}>Bunlara göz atabilirsin:</p>
+              <ul className={styles.suggestions}>
+                {categories.filter((name) => products.some((product) => product.category === name)).slice(0, 6).map((name) => (
+                  <li key={name}><Link href={catalogHref(name)} onClick={close}>{name}</Link></li>
+                ))}
+              </ul>
+            </div>
+          )}
           <ul className={styles.searchResults}>
             {results.map((product) => (
               <li key={product.id}>
@@ -120,4 +140,12 @@ function ProductSearch() {
 
 function CloseIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" /></svg>;
+}
+
+function PinIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.4" /></svg>;
+}
+
+function InstagramIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.2 6.8h.01" /></svg>;
 }

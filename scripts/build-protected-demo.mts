@@ -5,16 +5,17 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { stripTypeScriptTypes } from "node:module";
 import { gzipSync } from "node:zlib";
 import sharp from "sharp";
-import { products as demoProducts } from "../src/lib/catalog.ts";
+import { products as demoProducts, store } from "../src/lib/catalog.ts";
 import {
   getProductPhoto, getQuoteStatus, getShopSettings, getSiteContent, getSiteImage, listBestSellers, listCatalogProducts,
-  type CatalogProduct,
+  listCategories, type CatalogProduct,
 } from "../src/lib/catalog-store.ts";
-import { categories, categoryTabs } from "../src/lib/categories.ts";
+import { categoryTabs } from "../src/lib/categories.ts";
 import { formatPrice } from "../src/lib/format-price.ts";
 import { formatSpecs } from "../src/lib/format-specs.ts";
 import { kvkkDraftNotice, kvkkSections } from "../src/lib/kvkk.ts";
 import { campaignIcons, campaignTextColor, fillReply, isCampaignLive } from "../src/lib/site-content.ts";
+import { clockIconPath, instagramHref, mapsHref } from "../src/lib/shop-links.ts";
 import { panelDemo } from "./panel-demo.mts";
 
 const output = new URL("../demo-korumali/", import.meta.url);
@@ -55,6 +56,10 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 const settings = getShopSettings();
 const content = getSiteContent();
 const catalog = listCatalogProducts();
+const categories = listCategories();
+const brand = html(store.fullName);
+// Categories that have products, offered when a search finds nothing.
+const suggestionCategories = categories.filter((category) => catalog.some((product) => product.category === category)).slice(0, 6);
 
 async function photoSet(product: CatalogProduct) {
   const originals = product.photoIds.map((photoId) => getProductPhoto(product.id, { photoId, small: false, includeDraft: false })?.bytes)
@@ -82,7 +87,7 @@ for (const product of catalog) {
   });
 }
 const heroBytes = content.hero.imageId === null ? undefined : getSiteImage(content.hero.imageId)?.bytes;
-const heroSource = heroBytes ?? readFileSync(new URL("../public/tasarim/petrol.webp", import.meta.url));
+const heroSource = heroBytes ?? readFileSync(new URL("../public/tasarim/antrasit.webp", import.meta.url));
 const hero = {
   full: seal(await sharp(heroSource).resize(1400, 1400, { fit: "inside", withoutEnlargement: true }).webp({ quality: 74 }).toBuffer()),
   mobile: seal(await sharp(heroSource).resize(820, 820, { fit: "inside", withoutEnlargement: true }).webp({ quality: 74 }).toBuffer()),
@@ -92,6 +97,8 @@ type ResponsivePhoto = Pick<typeof hero, "full" | "mobile">;
 const image = (path: string | undefined, alt: string) => path
   ? `<img data-gizli="${path}" alt="${html(alt)}" width="480" height="480">` : "";
 const icon = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+const pinIcon = icon('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/>');
+const instagramIcon = icon('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/>');
 const closeIcon = icon('<path d="m5 5 14 14M19 5 5 19"/>');
 const left = icon('<path d="m15 5-7 7 7 7"/>');
 const right = icon('<path d="m9 5 7 7-7 7"/>');
@@ -99,7 +106,7 @@ const right = icon('<path d="m9 5 7 7-7 7"/>');
 function card(item: Item, root: string) {
   const extra = item.photos.slice(1, 4).map((photo) => photo.small);
   return `
-  <article class="product" data-category="${html(item.category)}">
+  <article class="product" data-category="${html(item.category)}" data-id="${item.id}">
     <a class="productImage" href="${root}urun/${item.id}/" aria-label="${html(item.name)} ürününü incele"><span class="frames" data-extra="${html(JSON.stringify(extra))}"><span class="frame" data-shown>${image(item.photos[0]?.small, item.name)}</span><span class="frameDots" aria-hidden="true">${extra.length ? "<i data-on></i>" + "<i></i>".repeat(extra.length) : ""}</span></span></a>
     <div class="productContent">
       <p>${html([item.category, item.material].filter(Boolean).join(" · "))}</p><h3><a href="${root}urun/${item.id}/">${html(item.name)}</a></h3>
@@ -110,7 +117,15 @@ function card(item: Item, root: string) {
   </article>`;
 }
 
+// Same font files as the Next.js app. The lock screen decrypts and registers them.
+const fonts = [
+  { family: "Cormorant", style: "normal", file: "cormorant.woff2" },
+  { family: "Cormorant", style: "italic", file: "cormorant-italic.woff2" },
+  { family: "Montserrat", style: "normal", file: "montserrat.woff2" },
+].map(({ file, ...font }) => ({ ...font, path: seal(readFileSync(new URL(`../src/fonts/${file}`, import.meta.url))) }));
+
 const reset = `
+:root { --font-cormorant: "Cormorant"; --font-montserrat: "Montserrat"; }
 * { box-sizing: border-box; }
 body, h1, h2, h3, p { margin: 0; }
 html { scroll-behavior: smooth; }
@@ -160,7 +175,6 @@ function campaignBar(root: string) {
     <button type="button" class="campaignClose" data-close-campaign aria-label="Duyuruyu kapat">${closeIcon}</button>
   </aside>`;
 }
-const orPending = (value: string, pending: string) => html(value || pending);
 
 function page({ root, title, main, className = "", productId = "", script = "" }: {
   root: string; title: string; main: string; className?: string; productId?: string; script?: string;
@@ -184,18 +198,20 @@ function page({ root, title, main, className = "", productId = "", script = "" }
       <button type="button" class="iconButton" data-open="menu" aria-label="Menüyü aç" aria-haspopup="dialog">${icon('<path d="M3 6h18M3 12h18M3 18h18"/>')}</button>
       <button type="button" class="iconButton" data-open="arama" aria-label="Ürün ara" aria-haspopup="dialog">${icon('<circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/>')}</button>
     </div>
-    <a class="wordmark" href="${root}" aria-label="Lâl Kuyumculuk ana sayfa">LÂL<span>KUYUMCULUK</span></a>
+    <a class="wordmark" href="${root}" aria-label="${brand} ana sayfa">${html(store.name.toLocaleUpperCase("tr-TR"))}<span>${html(store.subtitle.toLocaleUpperCase("tr-TR"))}</span></a>
     ${settings.whatsapp ? `<a class="headerAction" href="https://wa.me/${settings.whatsapp}">WhatsApp’tan yaz</a>` : `<a class="headerAction" href="${root}#iletisim">Bize ulaşın</a>`}
   </div></header>
-  <dialog class="drawer" id="menu" aria-labelledby="menu-title"><div class="drawerBody">
-    <div class="drawerTop"><h2 id="menu-title">Koleksiyon</h2><button type="button" class="iconButton" data-close aria-label="Menüyü kapat">${closeIcon}</button></div>
-    <nav aria-label="Koleksiyon çeşitleri"><ul class="drawerList">
-      ${categoryTabs.map((category) => `<li><a data-category-link href="${root}${category ? `?kategori=${encodeURIComponent(category)}` : ""}#koleksiyon">${category || "Tümü"}</a></li>`).join("")}
+  <dialog class="drawer" id="menu" aria-label="Menü"><div class="drawerBody">
+    <div class="drawerTop"><a class="drawerHome" href="${root}">Ana Sayfa</a><button type="button" class="iconButton" data-close aria-label="Menüyü kapat">${closeIcon}</button></div>
+    <h2 id="menu-title" class="drawerHeading">Koleksiyon</h2>
+    <nav aria-labelledby="menu-title"><ul class="drawerList">
+      ${categoryTabs(categories).map((category) => `<li><a data-category-link href="${root}${category ? `?kategori=${encodeURIComponent(category)}` : ""}#koleksiyon">${html(category || "Tümü")}</a></li>`).join("")}
     </ul></nav>
     <section aria-labelledby="menu-store"><h2 id="menu-store">Mağazamız</h2>
-      <h3>Tarihçemiz</h3><p>${orPending(settings.history, "Mağaza tarihçesi henüz eklenmedi.")}</p>
-      <h3>Konum</h3><p>${orPending(settings.address, "Mağaza adresi henüz eklenmedi.")}</p>
+      <p class="drawerSlogan">${html(store.slogan)}</p>
+      <h3>Konum</h3>${settings.address ? `<p>${html(settings.address)}<br><a class="drawerMap" href="${html(mapsHref(settings.address))}" target="_blank" rel="noreferrer">${pinIcon}Google Haritalar’da aç</a></p>` : "<p>Mağaza adresi henüz eklenmedi.</p>"}
       <h3>İletişim</h3>${settings.phone ? `<p><a href="tel:${settings.phone.replace(/[^\d+]/g, "")}">${html(settings.phone)}</a></p>` : ""}${settings.whatsapp ? `<p><a href="https://wa.me/${settings.whatsapp}">WhatsApp’tan yaz</a></p>` : "<p>İletişim numarası henüz eklenmedi.</p>"}
+      ${settings.instagram ? `<h3>Bizi takip edin</h3><p><a class="drawerMap" href="${html(instagramHref(settings.instagram))}" target="_blank" rel="noreferrer">${instagramIcon}@${html(settings.instagram)}</a></p>` : ""}
     </section>
     <a class="drawerLegal" href="${root}kvkk/">KVKK aydınlatma metni</a>
   </div></dialog>
@@ -203,12 +219,14 @@ function page({ root, title, main, className = "", productId = "", script = "" }
     <form class="searchTop" role="search"><label class="srOnly" for="site-search">Ürün ara</label>
       <input id="site-search" type="search" autocomplete="off" maxlength="80" placeholder="Ürün ara" autofocus>
       <button type="button" class="iconButton" data-close aria-label="Aramayı kapat">${closeIcon}</button></form>
-    <p class="searchStatus" role="status">Ürün adı veya çeşidi yaz.</p><ul class="searchResults"></ul>
+    <p class="searchStatus" role="status">Ürün adı veya çeşidi yaz.</p>
+    <div class="searchSuggestions" hidden><p class="suggestionTitle">Bunlara göz atabilirsin:</p><ul class="suggestions">${suggestionCategories.map((category) => `<li><a data-category-link href="${root}?kategori=${encodeURIComponent(category)}#koleksiyon">${html(category)}</a></li>`).join("")}</ul></div>
+    <ul class="searchResults"></ul>
   </div></dialog>
   <script type="application/json" id="urunler">${searchData}</script>
   ${content.assistant.active ? `<script type="application/json" id="sohbet">${chatData}</script>` : ""}
   <main id="icerik"${className ? ` class="${className}"` : ""}>${main}</main>
-  <footer class="footer"><a href="${root}">Lâl Kuyumculuk</a><a href="${root}kvkk/">KVKK</a><button type="button" class="lockButton" data-lock>Demoyu kilitle</button></footer>
+  <footer class="footer"><a href="${root}">${brand}</a><a href="${root}kvkk/">KVKK</a><button type="button" class="lockButton" data-lock>Demoyu kilitle</button></footer>
   ${content.assistant.active ? `<div class="assistant" data-product="${productId}"></div>` : ""}
 </div>
 ${content.assistant.active ? `<script type="text/plain" data-demo-script>{
@@ -223,13 +241,13 @@ ${script}
 }
 
 const { quote } = getQuoteStatus();
-const time = quote ? `<time class="pagesTime">${new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date(quote.observedAt))}</time>` : "";
+const time = quote ? `<p class="pagesTime" title="Fiyatların son güncellenme saati">${icon(`<path d="${clockIconPath}"/>`)}<span class="srOnly">Fiyatların son güncellenme saati:</span><time datetime="${quote.observedAt}">${new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date(quote.observedAt))}</time></p>` : "";
 const favorites = content.bestSellers.active ? listBestSellers(catalog).map((product) => items.find((item) => item.id === product.id)).filter((item) => item !== undefined) : [];
 const tiles = categories.map((category) => `
-  <a class="categoryTile" href="?kategori=${encodeURIComponent(category)}#koleksiyon" data-tile="${category}"><span class="categoryImage">${image(items.find((item) => item.category === category)?.photos[0]?.small, "")}</span><span>${category}</span></a>`).join("");
+  <a class="categoryTile" href="?kategori=${encodeURIComponent(category)}#koleksiyon" data-tile="${html(category)}"><span class="categoryImage">${image(items.find((item) => item.category === category)?.photos[0]?.small, "")}</span><span>${html(category)}</span></a>`).join("");
 
 const pages = [
-  { path: "", primary: hero, html: page({ root: "./", title: "Lâl Kuyumculuk", script: filtersScript, main: `
+  { path: "", primary: hero, html: page({ root: "./", title: store.fullName, script: filtersScript, main: `
     <section class="hero" aria-labelledby="hero-title">
       <div class="heroVisual"><img data-gizli="${hero.full}" data-mobile="${hero.mobile}" data-critical alt="" width="1400" height="933"></div>
       <div class="heroContent">
@@ -249,8 +267,10 @@ const pages = [
     </div></section>` : ""}
     <section id="koleksiyon" class="collection" aria-labelledby="collection-title"><div class="collectionInner">
       <div class="collectionTop"><div class="pagesHeading"><h2 id="collection-title">Koleksiyon</h2>${time}</div>
-        <div class="filters" aria-label="Ürün kategorileri" role="group" id="filtreler" hidden>${categoryTabs.map((category) => `<button type="button" data-filter="${category || "Tümü"}" aria-pressed="${!category}">${category || "Tümü"}</button>`).join("")}</div></div>
+        <div class="filters" aria-label="Ürün kategorileri" role="group" id="filtreler" hidden>${categoryTabs(categories).map((category) => `<button type="button" data-filter="${html(category || "Tümü")}" aria-pressed="${!category}">${html(category || "Tümü")}</button>`).join("")}</div></div>
       <p class="srOnly" id="filtre-sonucu" role="status"></p>
+      <div class="results" id="arama-sonucu" hidden><p></p><a href="./#koleksiyon" data-clear-search>Aramayı temizle</a></div>
+      <div class="empty" id="arama-onerileri" hidden><p>Aramana uygun ürün bulunamadı.</p><p class="suggestionTitle">Bunlara göz atabilirsin:</p><ul class="suggestions">${suggestionCategories.map((category) => `<li><a href="?kategori=${encodeURIComponent(category)}#koleksiyon" data-tile="${html(category)}">${html(category)}</a></li>`).join("")}<li><a href="./#koleksiyon" data-clear-search>Tüm ürünler</a></li></ul></div>
       <div class="products">${items.map((item) => card(item, "./")).join("")}</div>
     </div></section>
     <section class="contact" id="iletisim" aria-labelledby="contact-title">
@@ -269,7 +289,7 @@ const pages = [
   ...items.map((item) => {
     const related = items.filter((other) => other.id !== item.id && other.category === item.category).slice(0, 4);
     const message = encodeURIComponent(`Merhaba, ${item.name} ürünü hakkında bilgi alabilir miyim?`);
-    return { path: `urun/${item.id}/`, primary: item.photos[0], html: page({ root: "../../", title: `${item.name} · Lâl Kuyumculuk`, productId: item.id, main: `
+    return { path: `urun/${item.id}/`, primary: item.photos[0], html: page({ root: "../../", title: `${item.name} · ${store.fullName}`, productId: item.id, main: `
     <section class="productHero productHeroPhotos" aria-label="${html(item.name)} fotoğrafı">
       <div class="gallery"><div class="galleryStage">
         <div class="galleryTrack" role="group" aria-label="${html(item.name)} fotoğrafları" tabindex="0">${item.photos.map((photo, index) => `<div class="galleryItem"><img data-gizli="${photo.full}" data-mobile="${photo.mobile}" ${index === 0 ? "data-critical" : ""} alt="${html(item.name)}${index ? `, ${index + 1}. fotoğraf` : ""}" width="1100" height="1100"></div>`).join("")}</div>
@@ -287,10 +307,10 @@ const pages = [
     </section>
     ${related.length ? `<section class="collection" aria-labelledby="related-title"><div class="collectionInner"><div class="collectionTop"><h2 id="related-title">Aynı kategoriden</h2></div><div class="products">${related.map((other) => card(other, "../../")).join("")}</div></div></section>` : ""}` }) };
   }),
-  { path: "kvkk/", primary: undefined, html: page({ root: "../", title: "KVKK aydınlatma metni · Lâl Kuyumculuk", className: "legal", main: `
+  { path: "kvkk/", primary: undefined, html: page({ root: "../", title: `KVKK aydınlatma metni · ${store.fullName}`, className: "legal", main: `
     <h1>KVKK aydınlatma metni</h1><p class="legalNotice" role="note">${kvkkDraftNotice}</p>
     ${kvkkSections(settings, "GitHub Pages hizmetini sağlayan GitHub ile paylaşılır").map(({ title, paragraphs = [], items: list = [] }) => `<section><h2>${title}</h2>${paragraphs.map((text) => `<p>${html(text)}</p>`).join("")}${list.length ? `<ul>${list.map((text) => `<li>${html(text)}</li>`).join("")}</ul>` : ""}</section>`).join("")}` }) },
-  { path: "panel/", primary: undefined, html: await panelDemo(seal) },
+  { path: "panel/", primary: undefined, html: await panelDemo(seal, categories) },
 ];
 
 const gate = read("./demo-gate.js");
@@ -305,11 +325,11 @@ function lockedPage(root: string, sealed: string, primary?: ResponsivePhoto, pan
   <title>${panel ? "Panel demosu" : "Özel demo"}</title>
   <link rel="icon" href="data:,">
   <style>
-    * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 24px; background: #fefffa; color: #212d32; font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
-    main { width: min(360px, calc(100vw - 48px)); } h1 { margin: 0 0 8px; font: 600 2rem/1.1 "Iowan Old Style", Baskerville, Georgia, serif; } p { margin: 0 0 20px; color: #4e595e; }
+    * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 24px; background: #f6f5f2; color: #1c1e21; font: 16px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; }
+    main { width: min(360px, calc(100vw - 48px)); } h1 { margin: 0 0 8px; font: 600 2rem/1.1 "Iowan Old Style", Baskerville, Georgia, serif; } p { margin: 0 0 20px; color: #55585d; }
     label { display: grid; gap: 6px; font-weight: 600; } input, button { min-height: 50px; width: 100%; padding: 10px 14px; border: 1px solid #8a9490; border-radius: 12px; font: inherit; }
-    button { margin-top: 14px; border-color: #0a4962; background: #0a4962; color: #fff; font-weight: 700; cursor: pointer; } :focus-visible { outline: 3px solid #0a4962; outline-offset: 3px; }
-    [role=alert] { min-height: 24px; margin: 14px 0 0; color: #9c3324; } [data-state=busy] form { visibility: hidden; } [data-state=busy] main::after { content: "Açılıyor…"; color: #4e595e; }
+    button { margin-top: 14px; border-color: #1c1e21; background: #1c1e21; color: #fff; font-weight: 700; cursor: pointer; } :focus-visible { outline: 3px solid #7a5c1e; outline-offset: 3px; }
+    [role=alert] { min-height: 24px; margin: 14px 0 0; color: #9c3324; } [data-state=busy] form { visibility: hidden; } [data-state=busy] main::after { content: "Açılıyor…"; color: #55585d; }
   </style>
 </head>
 <body data-state="busy">
@@ -318,7 +338,7 @@ function lockedPage(root: string, sealed: string, primary?: ResponsivePhoto, pan
   <form><label>Parola<input type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required></label><button>${panel ? "Paneli aç" : "Vitrini aç"}</button></form>
   <p role="alert"></p><noscript>Demoyu açmak için JavaScript gerekir.</noscript>
 </main>
-<script type="application/json" id="kilit">${json({ root, page: sealed, primary: primary && { full: primary.full, mobile: primary.mobile }, salt: salt.toString("base64"), iterations })}</script>
+<script type="application/json" id="kilit">${json({ root, page: sealed, primary: primary && { full: primary.full, mobile: primary.mobile }, salt: salt.toString("base64"), iterations, fonts })}</script>
 <script>${gate}</script>
 </body>
 </html>

@@ -132,7 +132,7 @@ try {
   assert.equal((await products()).find(p=>p.id===id)?.name,fields.name);
 
   const settings = await (await get("/panel?bolum=magaza", true)).text();
-  const settingsSave = await submit(settings,"whatsapp",formWith({whatsapp:"+1 202 555 0119",address:"Test adresi",phone:"+90 212 000 00 00",email:"test@example.invalid",legalName:"Test Kuyumculuk",history:"Test tarihçesi",website:"https://example.invalid"}));
+  const settingsSave = await submit(settings,"whatsapp",formWith({whatsapp:"+1 202 555 0119",address:"Test adresi",phone:"+90 212 000 00 00",email:"test@example.invalid",legalName:"Test Kuyumculuk",instagram:"@test.hesap",website:"https://example.invalid"}));
   assert.equal(settingsSave.status,303);
   assert.match(settingsSave.headers.get("location") ?? "",/settings-saved/);
   const detail = await (await get("/urun/" + id)).text();
@@ -141,7 +141,7 @@ try {
   const home = await (await get("/")).text();
   assert.match(home, /Test adresi/);
   assert.match(home, /Altının en/);
-  assert.match(home, /petrol\.webp/);
+  assert.match(home, /antrasit\.webp/);
   assert.doesNotMatch(home + detail, /Demo fiyatı/);
   assert.match(home, /https:\/\/wa\.me\/12025550119/);
   assert.match(home, /Kategorileri keşfet/);
@@ -163,7 +163,13 @@ try {
   const positions = (await products()).map(p=>order.indexOf(p.category));
   assert.deepEqual(positions, [...positions].sort((a,b)=>a-b));
   assert.match(home, /Menüyü aç/);
-  assert.match(home, /Test tarihçesi/);
+  assert.doesNotMatch(home, /Tarihçemiz/);
+  assert.match(home, /Bizi takip edin/);
+  assert.match(home, /https:\/\/www\.instagram\.com\/test\.hesap\//);
+  assert.match(home, /google\.com\/maps\/search\/\?api=1&amp;query=[^"]*Test%20adresi/);
+  assert.match(home, />Ana Sayfa</);
+  assert.equal(home.match(/aria-label="Koleksiyon kategorileri"[\s\S]*?<a[^>]*>([^<]+)<\/a>/)?.[1], "Tümü");
+  assert.match(home, /Fiyatların son güncellenme saati/);
   assert.match(home, /tel:\+902120000000/);
   assert.match(detail, /id="aciklama"/);
   const kvkk = await (await get("/kvkk")).text();
@@ -251,6 +257,40 @@ try {
   assert.match(noMatch, /Aramana uygun ürün bulunamadı/);
   const invalid = await (await get("/?kategori=bilinmeyen")).text();
   assert.ok(invalid.includes(fields.name));
+  // Searching for a category name lists the whole category.
+  const categorySearch = await (await get("/?q=" + encodeURIComponent("yüzük"))).text();
+  for (const name of ["İnce halka", "Şövalye", "Söz", fields.name]) assert.ok(categorySearch.includes(name), name);
+  assert.ok(!categorySearch.includes("Düğüm"));
+  assert.match(categorySearch, /aria-current="true"[^>]*>Yüzük</);
+
+  const categoriesPage = await (await get("/panel?bolum=kategoriler", true)).text();
+  assert.match(categoriesPage, /İçinde ürün olan kategori silinemez/);
+  const createForm = categoriesPage.match(/<form\b[^>]*>(?:(?!<\/form>)[\s\S])*Kategori ekle[\s\S]*?<\/form>/)?.[0];
+  assert.ok(createForm);
+  assert.match((await submit(createForm, "name", formWith({ name: "  Halhal  " }))).headers.get("location") ?? "", /category-saved/);
+  assert.match((await submit(createForm, "name", formWith({ name: "halhal" }))).headers.get("location") ?? "", /category-exists/);
+  assert.match((await submit(createForm, "name", formWith({ name: "x".repeat(41) }))).headers.get("location") ?? "", /category-invalid/);
+  assert.match(await (await get("/")).text(), />Halhal</);
+  const newEditor = await (await get("/panel?urun=yeni", true)).text();
+  assert.match(newEditor, /Yeni kategori ekle/);
+  const inline = await submit(newEditor, "grams", formWith({ ...fields, name: "Kategori Testi", category: "__yeni__", newCategory: "Şahmeran", grams: "", purity: "", additional: "" }));
+  assert.match(inline.headers.get("location") ?? "", /notice=saved/);
+  const inlineId = new URL(inline.headers.get("location") ?? "", origin).searchParams.get("urun") ?? "";
+  const categoryForm = async (name: string) => (await (await get("/panel?bolum=kategoriler", true)).text())
+    .match(new RegExp(`<form\\b[^>]*>(?:(?!<\\/form>)[\\s\\S])*value="${name}"[\\s\\S]*?<\\/form>`))?.[0];
+  assert.match(await (await get("/panel?bolum=kategoriler", true)).text(), /Şahmeran/);
+  assert.equal(await categoryForm("Şahmeran"), undefined);
+  const inlineDelete = (await (await get("/panel?urun=" + inlineId, true)).text()).match(/<form[^>]*>(?:(?!<\/form>)[\s\S])*Kalıcı olarak sil[\s\S]*?<\/form>/)?.[0];
+  assert.ok(inlineDelete);
+  await submit(inlineDelete, "id", formWith({ id: inlineId }));
+  for (const name of ["Şahmeran", "Halhal"]) {
+    const form = await categoryForm(name);
+    assert.ok(form, name);
+    assert.match((await submit(form, "name", formWith({ name }))).headers.get("location") ?? "", /category-deleted/);
+  }
+  assert.match((await submit(createForm, "name", formWith({ name: "Yüzük" }))).headers.get("location") ?? "", /category-exists/);
+  const afterCategories = await (await get("/")).text();
+  assert.doesNotMatch(afterCategories, />(?:Halhal|Şahmeran)</);
 
   const editorPath = "/panel?urun=" + id;
   const beforeQuote = await (await get(editorPath, true)).text();

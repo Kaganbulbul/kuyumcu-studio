@@ -5,7 +5,7 @@ import styles from "@/components/storefront.module.css";
 import { getShopSettings } from "@/lib/catalog-store";
 import { kvkkDraftNotice, kvkkSections } from "@/lib/kvkk";
 
-export const metadata: Metadata = { title: "KVKK aydınlatma metni · Lâl Kuyumculuk" };
+export const metadata: Metadata = { title: "KVKK aydınlatma metni · Altınyuva Kuyumculuk & Mücevherat" };
 
 export default async function KvkkPage() {
   await connection();

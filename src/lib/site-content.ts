@@ -1,5 +1,3 @@
-import { categories } from "./categories.ts";
-
 export type Campaign = {
   active: boolean;
   messages: string[];
@@ -42,7 +40,7 @@ export const assistantReplyLimit = 6;
 export const defaultSiteContent: SiteContent = {
   campaign: { active: false, messages: [], target: "", startsOn: "", endsOn: "", color: "#c0414a", icon: "kalp" },
   hero: {
-    kicker: "LÂL KOLEKSİYONU",
+    kicker: "ALTINYUVA KOLEKSİYONU",
     title: "Altının en",
     emphasis: "sade hâli.",
     description: "Altın bileziklerden gram altına, aradığın parçayı keşfet. Güncel fiyat ve stok için kuyumcuya danış.",
@@ -64,12 +62,14 @@ export const defaultSiteContent: SiteContent = {
   },
 };
 
-export const campaignTargets = [
-  { value: "", label: "Bağlantı yok" },
-  { value: "koleksiyon", label: "Tüm koleksiyon" },
-  { value: "cok-satanlar", label: "Çok satanlar" },
-  ...categories.map((name) => ({ value: `kategori:${name}`, label: name })),
-];
+export function campaignTargets(categories: string[]) {
+  return [
+    { value: "", label: "Bağlantı yok" },
+    { value: "koleksiyon", label: "Tüm koleksiyon" },
+    { value: "cok-satanlar", label: "Çok satanlar" },
+    ...categories.map((name) => ({ value: `kategori:${name}`, label: name })),
+  ];
+}
 
 export const campaignIcons: Record<string, { label: string; path: string }> = {
   kalp: { label: "Kalp", path: "M12 20.5S3.5 15 3.5 8.9C3.5 5.9 5.7 4 8 4c1.800 0 3.200 1 4 2.600C12.800 5 14.200 4 16 4c2.300 0 4.500 1.900 4.500 4.900 0 6.100-8.500 11.600-8.500 11.600Z" },

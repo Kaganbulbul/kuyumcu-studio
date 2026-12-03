@@ -1,9 +1,15 @@
-export const store = { name: "Lâl", subtitle: "KUYUMCULUK", demo: true };
+export const store = {
+  name: "Altınyuva",
+  subtitle: "Kuyumculuk & Mücevherat",
+  fullName: "Altınyuva Kuyumculuk & Mücevherat",
+  slogan: "Altında güvenin adresi.",
+  demo: true,
+};
 
 const bullionNote = "Temsili külçe. Görsel, gerçek bir markanın ürünü değildir.";
 const coinNote = "Görsel temsilidir, gerçek bir sikkenin fotoğrafı değildir. Kulp ve kurdele gram bilgisine dahil değildir.";
 
-// Vitrin sırasıyla: kategori sırası src/lib/categories.ts ile aynıdır.
+// Vitrin sırasıyla: kategori sırası src/lib/categories.ts içindeki ilk listeyle aynıdır.
 export const products = [
   { id: "gram-altin", name: "1 gram altın", category: "Gram altın", material: "24 ayar külçe", description: "Fotoğraf örnek bir 1 gram külçeye aittir, mağazanın ürünü değildir. Gerçek stok veya satış bilgisi içermez." },
   { id: "gram-altin-5", name: "5 gram altın", category: "Gram altın", material: "24 ayar külçe", description: bullionNote },

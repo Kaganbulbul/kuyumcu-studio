@@ -513,3 +513,75 @@
 @media (max-width: 760px) {
   .storefront .footer { flex-wrap: wrap; justify-content: flex-start; gap: 0 20px; }
 }
+
+/* Altınyuva: charcoal walls, brass trim and grey marble from the shop interior. */
+.storefront {
+  --serif: var(--font-cormorant), "Iowan Old Style", Georgia, serif;
+  --sans: var(--font-montserrat), "Avenir Next", system-ui, sans-serif;
+  --page: #f6f5f2;
+  --ink: #1c1e21;
+  --muted: #55585d;
+  --secondary: #2a2c30;
+  --accent: #1c1e21;
+  --on-accent: #f6f5f2;
+  --gold: #c9a75a;
+  --gold-ink: #7a5c1e;
+  --line: #d3d1cb;
+  --product: #e8e7e3;
+  --tile: #ebeae6;
+  --night: #17181b;
+}
+.storefront .header { background: var(--night); color: #efebe2; border-bottom: 1px solid #c9a75a59 !important; }
+.storefront .header .wordmark { color: var(--gold); }
+.storefront .header .wordmark span { color: #d8d3c7; }
+.storefront .header :is(.iconButton, .headerAction):hover { color: var(--gold); }
+.storefront .header :focus-visible { outline-color: var(--gold); }
+.storefront .kicker { color: var(--gold-ink); }
+.storefront .kicker span { background: var(--gold-ink); }
+.storefront .hero h1 em { color: var(--gold-ink); }
+.storefront .filters :is([aria-current], [aria-pressed="true"])::after { background: var(--gold-ink); height: 2px; }
+.storefront .categoryTile:hover, .storefront .productContent h3 a:hover, .storefront .drawerList a:hover { color: var(--gold-ink); }
+.storefront .productContent button { color: var(--ink); }
+.storefront .empty, .storefront .assistantLog { background: #eeece8; }
+.storefront .contact h2 { color: var(--gold); }
+.storefront .contact .contactLegal, .storefront .footer { color: #d3cdc0; }
+.storefront .contact .primary:hover { background: #e9e5dc; }
+.storefront .footer { border-top-color: #c9a75a40; }
+.storefront .drawerBody p a, .storefront .drawerLegal { color: var(--gold-ink); }
+.drawerHome { display: inline-flex; align-items: center; min-height: 48px; font: 400 1.6rem/1.1 var(--serif); letter-spacing: -.01em; text-decoration: underline transparent; text-underline-offset: 6px; transition: color .3s ease, text-decoration-color .3s ease; }
+.drawerHome:hover { color: var(--gold-ink); text-decoration-color: currentColor; }
+.drawerBody .drawerHeading { margin-top: 22px; }
+.drawerBody .drawerSlogan { margin-top: 6px; color: var(--gold-ink); font: italic 400 1.1rem/1.4 var(--serif); }
+.drawerMap { gap: 8px; }
+.drawerMap svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.collectionHeading { display: flex; align-items: baseline; gap: 16px; }
+.priceTime { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .78rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.priceTime svg { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--gold-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) {
+  .storefront .wordmark { font-size: 1.4rem; letter-spacing: .08em; }
+  .storefront .wordmark span { margin-top: 5px; font-size: .44rem; letter-spacing: .16em; margin-right: -.16em; }
+  .collectionHeading { width: 100%; justify-content: space-between; }
+}
+@media (max-width: 400px) {
+  .storefront .wordmark { font-size: 1.25rem; }
+}
+@media (max-width: 359px) {
+  .storefront .headerInner { grid-template-columns: auto minmax(0, 1fr); }
+}
+
+/* Cormorant has a small x-height and thin strokes: headings get a little more weight and size. */
+.storefront :is(h1, h2, .detailText h1) { font-weight: 500; }
+.storefront .hero h1 { font-size: clamp(3.3rem, 6.2vw, 6.2rem); }
+.storefront :is(.collection, .bestSellers, .contact, .categorySection) h2 { font-size: clamp(2.3rem, 3.7vw, 3.25rem); }
+.storefront .productContent h3 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.25rem, 1.7vw, 1.5rem); }
+.storefront .header .wordmark { font-weight: 600; letter-spacing: .12em; }
+.storefront .drawerBody h2, .storefront .drawerHome { font-weight: 500; font-size: 1.85rem; }
+.storefront .drawerBody .drawerSlogan { font-size: 1.25rem; font-weight: 500; }
+.storefront .empty { display: grid; gap: 10px; border-radius: var(--radius-lg); padding: clamp(18px, 3vw, 28px); }
+.suggestionTitle { color: var(--muted); font-size: .88rem; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.suggestions a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--page); font-size: .88rem; font-weight: 500; transition: border-color .2s ease, color .2s ease; }
+.suggestions a:hover { border-color: var(--gold-ink); color: var(--gold-ink); }
+.searchSuggestions { display: grid; gap: 10px; margin-top: 14px; }
+.storefront :is(h1, h2, h3, .wordmark, .drawerHome) { font-variant-numeric: lining-nums; }
+.storefront .suggestions a { text-decoration: none; }

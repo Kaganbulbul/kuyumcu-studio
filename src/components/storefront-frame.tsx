@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { store } from "@/lib/catalog";
-import { getSiteContent, type ShopSettings } from "@/lib/catalog-store";
+import { getSiteContent, listCategories, type ShopSettings } from "@/lib/catalog-store";
 import { catalogHref } from "@/lib/catalog-filter";
 import { isCampaignLive } from "@/lib/site-content";
 import { AdminBar } from "./admin-bar";
@@ -23,6 +23,7 @@ export function StorefrontFrame({ children, settings, productId, content = getSi
   content?: ReturnType<typeof getSiteContent>;
 }) {
   const { campaign, assistant } = content;
+  const categories = listCategories();
   return (
     <div className={`${styles.preview} ${styles.storefront}`}>
       <a className={styles.skip} href="#icerik">İçeriğe geç</a>
@@ -30,9 +31,9 @@ export function StorefrontFrame({ children, settings, productId, content = getSi
       {isCampaignLive(campaign) && <CampaignBar messages={campaign.messages} href={campaignHref(campaign.target)} color={campaign.color} icon={campaign.icon} />}
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <SiteMenu settings={settings} />
-          <Link className={styles.wordmark} href="/" aria-label={`${store.name} Kuyumculuk ana sayfa`}>
-            {store.name.toLocaleUpperCase("tr-TR")}<span>{store.subtitle}</span>
+          <SiteMenu settings={settings} categories={categories} />
+          <Link className={styles.wordmark} href="/" aria-label={`${store.fullName} ana sayfa`}>
+            {store.name.toLocaleUpperCase("tr-TR")}<span>{store.subtitle.toLocaleUpperCase("tr-TR")}</span>
           </Link>
           {settings.whatsapp ? (
             <a className={styles.headerAction} href={`https://wa.me/${settings.whatsapp}`}>WhatsApp’tan yaz</a>
@@ -43,7 +44,7 @@ export function StorefrontFrame({ children, settings, productId, content = getSi
       </header>
       {children}
       <footer className={styles.footer}>
-        <Link href="/">{store.name} Kuyumculuk</Link>
+        <Link href="/">{store.fullName}</Link>
         <Link href="/kvkk">KVKK</Link>
         <Link href="/panel">Kuyumcu paneli</Link>
       </footer>
@@ -52,6 +53,7 @@ export function StorefrontFrame({ children, settings, productId, content = getSi
           content={assistant}
           shop={{ whatsapp: settings.whatsapp, website: settings.website, address: settings.address, phone: settings.phone }}
           productId={productId ?? ""}
+          categories={categories}
         />
       )}
     </div>
