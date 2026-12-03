@@ -56,7 +56,7 @@ Dosya adı `ürün-kimliği-sıra.webp` biçimindedir. Klasördeki `urunler.json
 
 ### Vercel ve Turso ile yayın (ücretsiz planlar)
 
-Uygulama `TURSO_DATABASE_URL` tanımlıysa kataloğu Turso'da, tanımlı değilse yerel SQLite dosyasında tutar. Şema ilk istekte kurulur. Fotoğraflar veritabanında saklanır ve tarayıcıda gönderilmeden önce küçültülür, çünkü Vercel istek başına yaklaşık 4,5 MB kabul eder. [`vercel.json`](vercel.json) sunucuyu Frankfurt'ta çalıştırır. Turso veritabanı da Frankfurt'ta açılmalıdır.
+Uygulama `TURSO_DATABASE_URL` tanımlıysa kataloğu Turso'da, tanımlı değilse yerel SQLite dosyasında tutar. Şema ilk istekte kurulur. Fotoğraflar veritabanında saklanır ve tarayıcıda gönderilmeden önce küçültülür, çünkü Vercel istek başına yaklaşık 4,5 MB kabul eder. [`vercel.json`](vercel.json) sunucuyu Dublin’de (`dub1`) çalıştırır. Turso’nun Vercel entegrasyonunda Frankfurt olmadığı için veritabanı da Dublin’dedir; sunucu ile veritabanı aynı bölgede olmalıdır. Turso, `PRAGMA user_version` yazımına ve `group_concat(... ORDER BY ...)` sözdizimine izin vermez, şema sürümü bu yüzden `schema_version` tablosunda tutulur.
 
 Vercel ortam değişkenleri:
 

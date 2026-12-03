@@ -1,0 +1,11 @@
+# Never upload local data, secrets or build output.
+.data
+.env*
+.next
+out
+demo-korumali
+.codex-loop
+.claude
+node_modules
+*.tsbuildinfo
+*.pem

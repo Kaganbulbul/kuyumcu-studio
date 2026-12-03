@@ -109,12 +109,20 @@ async function withCatalog<T>(operation: (db: Db) => Promise<T>): Promise<T> {
 
 async function migrate(db: Db) {
   if (!process.env.TURSO_DATABASE_URL) await db.exec("PRAGMA busy_timeout = 5000");
-  const schemaVersion = async (target: Db) => Number((await target.get<{ user_version: number }>("PRAGMA user_version"))?.user_version);
+  // Turso does not allow writing PRAGMA user_version, so the version lives in a table.
+  // Catalogs created before that keep their user_version until the next migration.
+  const schemaVersion = async (target: Db) => {
+    const table = await target.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'");
+    if (table) return Number((await target.get<{ version: number }>("SELECT version FROM schema_version"))?.version ?? 0);
+    return Number((await target.get<{ user_version: number }>("PRAGMA user_version"))?.user_version ?? 0);
+  };
   const step = async (from: number, operation: (tx: Db) => Promise<void>) => {
     if (await schemaVersion(db) !== from) return;
     await db.transaction(async (tx) => {
       if (await schemaVersion(tx) !== from) return;
       await operation(tx);
+      await tx.exec("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL) STRICT; DELETE FROM schema_version;");
+      await tx.run("INSERT INTO schema_version (version) VALUES (?)", from + 1);
     });
   };
   await step(0, async (db) => {
@@ -144,7 +152,6 @@ async function migrate(db: Db) {
         observed_at TEXT NOT NULL,
         reason TEXT NOT NULL
       ) STRICT;
-      PRAGMA user_version = 1;
     `);
     for (const product of products) {
       const pricing = demoPricing[product.id];
@@ -173,7 +180,6 @@ async function migrate(db: Db) {
       token_hash TEXT PRIMARY KEY,
       expires_at INTEGER NOT NULL
     ) STRICT;
-    PRAGMA user_version = 2;
   `));
   await step(2, (db) => db.exec(`
     CREATE TABLE quote_check (
@@ -181,15 +187,12 @@ async function migrate(db: Db) {
       started_at TEXT NOT NULL,
       succeeded INTEGER NOT NULL CHECK (succeeded IN (0, 1))
     ) STRICT;
-    PRAGMA user_version = 3;
   `));
   await step(3, async (db) => {
     await addDemoCatalog(db);
-    await db.exec("PRAGMA user_version = 4");
   });
   await step(4, (db) => db.exec(`
     ALTER TABLE quote_state ADD COLUMN refreshed_at TEXT;
-    PRAGMA user_version = 5;
   `));
   await step(5, async (db) => {
     await db.exec(`
@@ -202,7 +205,6 @@ async function migrate(db: Db) {
       ALTER TABLE shop_settings ADD COLUMN history TEXT NOT NULL DEFAULT '';
     `);
     await addDemoCatalog(db);
-    await db.exec("PRAGMA user_version = 6");
   });
   await step(6, async (db) => {
     // Let the demo quarter coin take its corrected weight and price below.
@@ -211,11 +213,9 @@ async function migrate(db: Db) {
       WHERE id = 'ceyrek-altin' AND revision = 0 AND weight_mg = 1750
     `);
     await addDemoCatalog(db);
-    await db.exec("PRAGMA user_version = 7");
   });
   await step(7, async (db) => {
     await addDemoCatalog(db);
-    await db.exec("PRAGMA user_version = 8");
   });
   await step(8, (db) => db.exec(`
     CREATE TABLE product_photos (
@@ -233,7 +233,6 @@ async function migrate(db: Db) {
     ALTER TABLE products ADD COLUMN best_seller_rank INTEGER;
     CREATE TABLE site_content (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
     CREATE TABLE site_images (id INTEGER PRIMARY KEY AUTOINCREMENT, bytes BLOB NOT NULL, type TEXT NOT NULL) STRICT;
-    PRAGMA user_version = 9;
   `));
   await step(9, (db) => db.exec(`
     CREATE TABLE requests (
@@ -244,7 +243,6 @@ async function migrate(db: Db) {
       created_at TEXT NOT NULL,
       notice TEXT NOT NULL
     ) STRICT;
-    PRAGMA user_version = 10;
   `));
   await step(10, async (db) => {
     await db.exec(`
@@ -256,7 +254,6 @@ async function migrate(db: Db) {
     for (const [position, name] of [...defaultCategories, ...used].entries()) {
       await db.run("INSERT INTO categories (name, position) VALUES (?, ?) ON CONFLICT(name) DO NOTHING", name, position);
     }
-    await db.exec("PRAGMA user_version = 11");
   });
   return db;
 }
@@ -329,7 +326,9 @@ export function deleteCategory(name: string) {
 }
 
 const publicProductFields = `id, name, category, material, description, price_kurus AS priceKurus,
-  (SELECT group_concat(photo.id ORDER BY photo.position) FROM product_photos AS photo WHERE photo.product_id = products.id) AS photoList,
+  (SELECT group_concat(id) FROM (
+    SELECT photo.id FROM product_photos AS photo WHERE photo.product_id = products.id ORDER BY photo.position
+  )) AS photoList,
   best_seller_rank AS bestSellerRank, weight_mg AS weightMilligrams, purity_millesimal AS purityMillesimal`;
 
 function readProduct<T extends CatalogProduct>(row: Row) {
