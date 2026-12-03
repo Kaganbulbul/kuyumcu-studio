@@ -34,6 +34,19 @@ export function mountChat(root: HTMLElement, options: ChatOptions) {
   let open = false;
   let busy = false;
   let data: ChatData | null = null;
+  let loadedAt = 0;
+  // Prices follow the live quote, so an answer never uses products older than this.
+  const freshForMs = 15 * 1000;
+  const loadFresh = async () => {
+    if (data && Date.now() - loadedAt < freshForMs) return data;
+    try {
+      data = await options.load();
+      loadedAt = Date.now();
+    } catch (error) {
+      if (!data) throw error;
+    }
+    return data;
+  };
   try {
     const saved: Saved | null = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
     if (saved) ({ state, messages, open } = saved);
@@ -191,8 +204,7 @@ export function mountChat(root: HTMLElement, options: ChatOptions) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     await new Promise((resolve) => setTimeout(resolve, still ? 0 : 450));
     try {
-      data ??= await options.load();
-      const result = answer(data);
+      const result = answer(await loadFresh());
       state = result.state;
       messages = [...messages, ...result.messages];
     } catch {
@@ -209,7 +221,7 @@ export function mountChat(root: HTMLElement, options: ChatOptions) {
     render();
     if (open) {
       panel.focus({ preventScroll: true });
-      if (!data) options.load().then((ready) => { data = ready; render(); }, () => undefined);
+      loadFresh().then(render, () => undefined);
     } else toggle.focus({ preventScroll: true });
   }
 
@@ -226,5 +238,5 @@ export function mountChat(root: HTMLElement, options: ChatOptions) {
   // A small screen is covered by the chat, so it does not reopen by itself there.
   if (open && matchMedia("(max-width: 760px)").matches) open = false;
   render();
-  if (open) options.load().then((ready) => { data = ready; render(); }, () => undefined);
+  if (open) loadFresh().then(render, () => undefined);
 }

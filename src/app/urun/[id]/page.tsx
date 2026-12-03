@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { keepPricesFresh } from "@/lib/quote-refresh";
 import { ProductGrid } from "@/components/catalog";
 import { ProductGallery } from "@/components/product-gallery";
+import { PriceRefresher } from "@/components/price-refresher";
 import { ProductImage } from "@/components/product-image";
 import { StorefrontFrame } from "@/components/storefront-frame";
 import styles from "@/components/storefront.module.css";
@@ -35,6 +36,7 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
 
   return (
     <StorefrontFrame settings={settings} productId={product.id}>
+      <PriceRefresher />
       <main id="icerik">
         <section className={`${styles.productHero} ${photos.length ? styles.productHeroPhotos : ""}`} aria-label={`${product.name} fotoğrafı`}>
           {photos.length ? <ProductGallery name={product.name} photos={photos} /> : (

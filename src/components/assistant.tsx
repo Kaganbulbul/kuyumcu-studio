@@ -30,7 +30,11 @@ async function loadProducts() {
 
 export function Assistant({ content, shop, productId, categories }: AssistantProps) {
   const root = useRef<HTMLDivElement>(null);
+  // The page refreshes every 15 seconds and brings equal props as new objects;
+  // the chat is set up again only when their content changes.
+  const setup = JSON.stringify({ content, shop, productId, categories });
   useEffect(() => {
+    const { content, shop, productId, categories }: AssistantProps = JSON.parse(setup);
     let active = true;
     void import("@/lib/chat-widget").then(({ mountChat }) => {
       if (!active || !root.current) return;
@@ -51,6 +55,6 @@ export function Assistant({ content, shop, productId, categories }: AssistantPro
       });
     });
     return () => { active = false; };
-  }, [content, shop, productId, categories]);
+  }, [setup]);
   return <div className={styles.assistant} ref={root} />;
 }

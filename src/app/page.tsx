@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { keepPricesFresh } from "@/lib/quote-refresh";
 import { BestSellersRail } from "@/components/best-sellers";
 import { Catalog, ProductCards } from "@/components/catalog";
+import { PriceRefresher } from "@/components/price-refresher";
 import { ProductImage } from "@/components/product-image";
 import { StorefrontFrame } from "@/components/storefront-frame";
 import styles from "@/components/storefront.module.css";
@@ -27,6 +28,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <StorefrontFrame settings={settings} content={content}>
+      <PriceRefresher />
       <main id="icerik">
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroVisual}>
