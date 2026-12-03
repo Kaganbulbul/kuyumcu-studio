@@ -55,12 +55,12 @@ export async function POST(request: NextRequest) {
     return new Response(null, { status: 400 });
   }
   const name = body.name === anonymousName ? anonymousName : readName(body.name);
-  const product = getCatalogProduct(body.productId);
+  const product = await getCatalogProduct(body.productId);
   if (!name || !product) return new Response(null, { status: 400 });
   if (!allowed(request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local")) {
     return new Response(null, { status: 429 });
   }
-  const id = saveRequest(name, product.id, product.name);
-  finishRequest(id, await notifyShop(getShopSettings().whatsapp, name, product.name));
+  const id = await saveRequest(name, product.id, product.name);
+  await finishRequest(id, await notifyShop((await getShopSettings()).whatsapp, name, product.name));
   return Response.json({ ok: true });
 }

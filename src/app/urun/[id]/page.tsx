@@ -16,10 +16,10 @@ import { productWhatsApp } from "@/lib/whatsapp";
 export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
   const { id } = await params;
   await connection();
-  const product = getCatalogProduct(id);
+  const product = await getCatalogProduct(id);
   if (!product) notFound();
 
-  const settings = getShopSettings();
+  const settings = await getShopSettings();
   const { whatsapp, website } = settings;
   const contact = productWhatsApp(whatsapp, website, product.id, product.name);
   const specs = formatSpecs(product);
@@ -29,7 +29,7 @@ export default async function ProductPage({ params }: PageProps<"/urun/[id]">) {
     mobile: productPhotoUrl(product.id, photo, "mobile"),
     small: productPhotoUrl(product.id, photo, true),
   }));
-  const related = listRelatedProducts(product.id, product.category);
+  const related = await listRelatedProducts(product.id, product.category);
 
   return (
     <StorefrontFrame settings={settings} productId={product.id}>

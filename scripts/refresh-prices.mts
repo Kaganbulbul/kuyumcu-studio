@@ -8,10 +8,10 @@ async function refresh() {
   try {
     ({ quoteKurusPerGram } = await fetchHasAltinSalesQuote());
   } catch (error) {
-    recordQuoteFailure(startedAt);
+    await recordQuoteFailure(startedAt);
     throw error;
   }
-  const result = applyCatalogQuote(quoteKurusPerGram, startedAt);
+  const result = await applyCatalogQuote(quoteKurusPerGram, startedAt);
   console.log(JSON.stringify({ ...result, quoteKurusPerGram, observedAt: startedAt }));
 }
 

@@ -4,7 +4,7 @@ import { listCatalogProducts } from "@/lib/catalog-store";
 export async function GET() {
   await connection();
   return Response.json(
-    { mode: "demo", products: listCatalogProducts() },
+    { mode: "demo", products: await listCatalogProducts() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

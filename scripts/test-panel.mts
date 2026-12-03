@@ -59,7 +59,7 @@ try {
     if (server.exitCode !== null) throw new Error("Sunucu başlatılamadı");
     await wait(200);
   }
-  applyCatalogQuote(610000, "2026-11-30T00:00:01.000Z");
+  await applyCatalogQuote(610000, "2026-11-30T00:00:01.000Z");
   const publicPanel = await (await get("/panel")).text();
   assert.ok(publicPanel.includes("Kuyumcu girişi"));
   assert.ok(!publicPanel.includes("İnce halka"));
@@ -202,7 +202,7 @@ try {
   heroForm.set("image", new Blob([cover], { type: "image/png" }), "vitrin.png");
   const hero = await submit(await panelPage("vitrin"), "emphasis", heroForm);
   assert.match(hero.headers.get("location") ?? "", /content-saved/);
-  const heroSource = encodeURIComponent(`/vitrin-gorseli/${getSiteContent().hero.imageId}`);
+  const heroSource = encodeURIComponent(`/vitrin-gorseli/${(await getSiteContent()).hero.imageId}`);
   const heroImage = await get(`/_next/image?url=${heroSource}&w=32&q=75`);
   assert.equal(heroImage.status, 200);
   assert.equal((await sharp(Buffer.from(await heroImage.arrayBuffer())).metadata()).width, 32);
@@ -300,8 +300,8 @@ try {
   const actionBeforeQuote = formAction(beforeQuote);
   assert.ok(actionBeforeQuote);
 
-  applyCatalogQuote(620000, "2026-11-30T00:01:01.000Z");
-  recordQuoteFailure("2026-11-30T00:02:01.000Z");
+  await applyCatalogQuote(620000, "2026-11-30T00:01:01.000Z");
+  await recordQuoteFailure("2026-11-30T00:02:01.000Z");
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const afterQuoteResponse = await get(editorPath, true);
     assert.equal(afterQuoteResponse.status, 200);
@@ -316,16 +316,16 @@ try {
   }
   const currentPrice = async () => (await products()).find(p=>p.id===id)?.priceKurus;
   // Inside the band and before ten minutes: keep.
-  applyCatalogQuote(621000, "2026-11-30T00:05:01.000Z");
+  await applyCatalogQuote(621000, "2026-11-30T00:05:01.000Z");
   assert.equal(await currentPrice(), 5435763);
   // Ten minutes after the last refresh: back to the target, even at an unchanged rate.
-  applyCatalogQuote(621000, "2026-11-30T00:10:01.000Z");
+  await applyCatalogQuote(621000, "2026-11-30T00:10:01.000Z");
   assert.equal(await currentPrice(), Math.round(7 * 1.216 * 621000 * 1.03));
   // A large move before the next refresh still crosses the threshold.
-  applyCatalogQuote(635000, "2026-11-30T00:12:01.000Z");
+  await applyCatalogQuote(635000, "2026-11-30T00:12:01.000Z");
   assert.equal(await currentPrice(), Math.round(7 * 1.216 * 635000 * 1.03));
   // A falling rate also returns to the target at the next refresh.
-  applyCatalogQuote(634000, "2026-11-30T00:20:01.000Z");
+  await applyCatalogQuote(634000, "2026-11-30T00:20:01.000Z");
   assert.equal(await currentPrice(), Math.round(7 * 1.216 * 634000 * 1.03));
   const afterPublish = await (await get(editorPath, true)).text();
   const archive = await submit(afterPublish, "grams", formWith({...fields,id,revision:2}));

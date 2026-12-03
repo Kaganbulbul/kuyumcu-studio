@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "KVKK aydınlatma metni · Altınyuva
 
 export default async function KvkkPage() {
   await connection();
-  const settings = getShopSettings();
+  const settings = await getShopSettings();
   return (
     <StorefrontFrame settings={settings}>
       <main id="icerik" className={styles.legal}>

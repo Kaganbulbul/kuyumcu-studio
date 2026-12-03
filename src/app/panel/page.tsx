@@ -80,12 +80,12 @@ export default async function Panel({ searchParams }: PageProps<"/panel">) {
   const productId = read("urun");
   const requested = productId ? "urunler" : read("bolum");
   const current = sections.find((section) => section.id === requested) ?? sections[0];
-  const edited = productId && productId !== "yeni" ? getAdminProduct(productId) : undefined;
-  const products = listAdminProducts();
-  const categories = listCategories();
-  const settings = getShopSettings();
-  const content = getSiteContent();
-  const quote = getQuoteStatus();
+  const edited = productId && productId !== "yeni" ? await getAdminProduct(productId) : undefined;
+  const products = await listAdminProducts();
+  const categories = await listCategories();
+  const settings = await getShopSettings();
+  const content = await getSiteContent();
+  const quote = await getQuoteStatus();
 
   return (
     <div className={styles.panel}>

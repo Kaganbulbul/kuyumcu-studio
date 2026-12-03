@@ -51,8 +51,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     photoId: requested === null ? null : Number(requested),
     small: size === "kucuk" || size === "mini",
   };
-  const photo = getProductPhoto(id, { ...options, includeDraft: false }) ??
-    (await isPanelSignedIn() ? getProductPhoto(id, { ...options, includeDraft: true }) : undefined);
+  const photo = (await getProductPhoto(id, { ...options, includeDraft: false })) ??
+    (await isPanelSignedIn() ? await getProductPhoto(id, { ...options, includeDraft: true }) : undefined);
   if (!photo) return new Response(null, { status: 404 });
   const width = size === "mini" ? 340 : size === "orta" ? 820 : null;
   const { photo: image, final } = width === null ? { photo, final: true } : await photoVariant(photo, width);

@@ -17,7 +17,7 @@ const texts: Record<string, Partial<Record<"name" | "material" | "description", 
   existsSync(textFile) ? JSON.parse(readFileSync(textFile, "utf8")) : {};
 
 for (const [id, files] of groups) {
-  const product = getAdminProduct(id);
+  const product = await getAdminProduct(id);
   if (!product) {
     console.warn(`${id}: ürün bulunamadı, atlandı.`);
     continue;
@@ -25,7 +25,7 @@ for (const [id, files] of groups) {
   const add = [];
   for (const { file } of files.sort((a, b) => a.order - b.order)) add.push(await prepareProductPhoto(readFileSync(join(folder, file))));
   const { weightMilligrams, purityMillesimal, additionalMillesimal } = product;
-  saveCatalogProduct(id, product.revision, {
+  await saveCatalogProduct(id, product.revision, {
     name: product.name, category: product.category, material: product.material, description: product.description,
     ...texts[id],
     published: Boolean(product.published),

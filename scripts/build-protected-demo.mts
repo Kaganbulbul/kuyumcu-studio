@@ -53,16 +53,17 @@ const html = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.char
 const json = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-const settings = getShopSettings();
-const content = getSiteContent();
-const catalog = listCatalogProducts();
-const categories = listCategories();
+const settings = await getShopSettings();
+const content = await getSiteContent();
+const catalog = await listCatalogProducts();
+const categories = await listCategories();
 const brand = html(store.fullName);
 // Categories that have products, offered when a search finds nothing.
 const suggestionCategories = categories.filter((category) => catalog.some((product) => product.category === category)).slice(0, 6);
 
 async function photoSet(product: CatalogProduct) {
-  const originals = product.photoIds.map((photoId) => getProductPhoto(product.id, { photoId, small: false, includeDraft: false })?.bytes)
+  const originals = (await Promise.all(product.photoIds.map(async (photoId) =>
+    (await getProductPhoto(product.id, { photoId, small: false, includeDraft: false }))?.bytes)))
     .filter((bytes) => bytes !== undefined);
   if (!originals.length && demoProducts.some((item) => item.id === product.id)) {
     originals.push(readFileSync(new URL(`../public/tasarim/demo-urun/${product.id}.webp`, import.meta.url)));
@@ -86,7 +87,7 @@ for (const product of catalog) {
     price: product.priceKurus === null ? "Fiyat sorunuz." : formatPrice(product.priceKurus),
   });
 }
-const heroBytes = content.hero.imageId === null ? undefined : getSiteImage(content.hero.imageId)?.bytes;
+const heroBytes = content.hero.imageId === null ? undefined : (await getSiteImage(content.hero.imageId))?.bytes;
 const heroSource = heroBytes ?? readFileSync(new URL("../public/tasarim/antrasit.webp", import.meta.url));
 const hero = {
   full: seal(await sharp(heroSource).resize(1400, 1400, { fit: "inside", withoutEnlargement: true }).webp({ quality: 74 }).toBuffer()),
@@ -240,7 +241,7 @@ ${script}
 </html>`;
 }
 
-const { quote } = getQuoteStatus();
+const { quote } = await getQuoteStatus();
 const time = quote ? `<p class="pagesTime" title="Fiyatların son güncellenme saati">${icon(`<path d="${clockIconPath}"/>`)}<span class="srOnly">Fiyatların son güncellenme saati:</span><time datetime="${quote.observedAt}">${new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date(quote.observedAt))}</time></p>` : "";
 const favorites = content.bestSellers.active ? listBestSellers(catalog).map((product) => items.find((item) => item.id === product.id)).filter((item) => item !== undefined) : [];
 const tiles = categories.map((category) => `

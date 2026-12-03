@@ -36,14 +36,14 @@ export async function createCategory(form: FormData) {
   await requirePanel();
   const name = categoryName(text(form, "name"));
   if (!name) redirect("/panel?bolum=kategoriler&notice=category-invalid");
-  if (!addCategory(name)) redirect("/panel?bolum=kategoriler&notice=category-exists");
+  if (!(await addCategory(name))) redirect("/panel?bolum=kategoriler&notice=category-exists");
   refreshStorefront();
   redirect("/panel?bolum=kategoriler&notice=category-saved");
 }
 
 export async function removeCategory(form: FormData) {
   await requirePanel();
-  const result = deleteCategory(text(form, "name"));
+  const result = await deleteCategory(text(form, "name"));
   if (result === "in-use") redirect("/panel?bolum=kategoriler&notice=category-in-use");
   refreshStorefront();
   redirect("/panel?bolum=kategoriler&notice=category-deleted");
@@ -93,7 +93,7 @@ export async function saveSettings(form: FormData) {
       email.length > 120 || legalName.length > 200 || instagram === null) {
     redirect("/panel?bolum=magaza&notice=settings-invalid");
   }
-  saveShopSettings({ whatsapp, address, website, phone, email, legalName, instagram });
+  await saveShopSettings({ whatsapp, address, website, phone, email, legalName, instagram });
   refreshStorefront();
   redirect("/panel?bolum=magaza&notice=settings-saved");
 }
@@ -130,10 +130,10 @@ export async function saveProduct(form: FormData) {
     const created = categoryName(text(form, "newCategory"));
     if (!created) redirect(editor + "notice=category-invalid#urun-formu");
     // Picking an existing name again reuses that category.
-    category = addCategory(created) ?? listCategories().find((existing) => foldText(existing) === foldText(created)) ?? "";
+    category = (await addCategory(created)) ?? (await listCategories()).find((existing) => foldText(existing) === foldText(created)) ?? "";
     refreshStorefront();
   }
-  if (!name || name.length > 100 || !listCategories().includes(category) || material.length > 120 ||
+  if (!name || name.length > 100 || !(await listCategories()).includes(category) || material.length > 120 ||
       description.length > 1200 || !Number.isSafeInteger(revision) || revision < 0) {
     redirect(editor + "notice=invalid#urun-formu");
   }
@@ -147,7 +147,7 @@ export async function saveProduct(form: FormData) {
 
   let savedId;
   try {
-    savedId = saveCatalogProduct(id, revision, {
+    savedId = await saveCatalogProduct(id, revision, {
       name, category, material, description, photos: await readPhotos(form), published: form.has("published"),
       pricing: hasInputs ? { weightMilligrams, purityMillesimal, additionalMillesimal } : null,
     });
@@ -155,21 +155,21 @@ export async function saveProduct(form: FormData) {
     redirect(editor + "notice=photo#urun-formu");
   }
   if (!savedId) redirect(editor + "notice=conflict#urun-formu");
-  changeBestSeller(savedId, form.has("bestSeller") ? "add" : "remove");
+  await changeBestSeller(savedId, form.has("bestSeller") ? "add" : "remove");
   refreshStorefront();
   redirect(`/panel?urun=${savedId}&notice=saved#urun-formu`);
 }
 
 export async function togglePublished(form: FormData) {
   await requirePanel();
-  setProductPublished(productId(form), text(form, "published") === "1");
+  await setProductPublished(productId(form), text(form, "published") === "1");
   refreshStorefront();
   redirect("/panel?bolum=urunler&notice=published");
 }
 
 export async function deleteProduct(form: FormData) {
   await requirePanel();
-  deleteCatalogProduct(productId(form));
+  await deleteCatalogProduct(productId(form));
   refreshStorefront();
   redirect("/panel?bolum=urunler&notice=deleted");
 }
@@ -178,7 +178,7 @@ export async function updateBestSeller(form: FormData) {
   await requirePanel();
   const change = text(form, "change");
   if (change !== "add" && change !== "remove" && change !== "up" && change !== "down") redirect("/panel?bolum=cok-satanlar");
-  changeBestSeller(productId(form), change);
+  await changeBestSeller(productId(form), change);
   refreshStorefront();
   redirect("/panel?bolum=cok-satanlar&notice=content-saved");
 }
@@ -188,7 +188,7 @@ export async function saveBestSellers(form: FormData) {
   const title = text(form, "title");
   const note = text(form, "note");
   if (!title || title.length > 60 || note.length > 160) redirect("/panel?bolum=cok-satanlar&notice=content-invalid");
-  saveSiteContent("bestSellers", { active: form.has("active"), title, note });
+  await saveSiteContent("bestSellers", { active: form.has("active"), title, note });
   refreshStorefront();
   redirect("/panel?bolum=cok-satanlar&notice=content-saved");
 }
@@ -204,11 +204,11 @@ export async function saveCampaign(form: FormData) {
   const active = form.has("active");
   const validDay = (day: string) => !day || (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)));
   if (messages.length > campaignMessageLimit || messages.some((item) => item.length > 120) ||
-      (active && messages.length === 0) || !campaignTargets(listCategories()).some((item) => item.value === target) ||
+      (active && messages.length === 0) || !campaignTargets(await listCategories()).some((item) => item.value === target) ||
       !/^#[0-9a-f]{6}$/.test(color) || (icon && !Object.hasOwn(campaignIcons, icon)) || !validDay(startsOn) || !validDay(endsOn) || (startsOn && endsOn && startsOn > endsOn)) {
     redirect("/panel?bolum=kampanya&notice=campaign-invalid");
   }
-  saveSiteContent("campaign", { active, messages, target, startsOn, endsOn, color, icon });
+  await saveSiteContent("campaign", { active, messages, target, startsOn, endsOn, color, icon });
   refreshStorefront();
   redirect("/panel?bolum=kampanya&notice=content-saved");
 }
@@ -221,19 +221,19 @@ export async function saveHero(form: FormData) {
       !button || button.length > 40) {
     redirect("/panel?bolum=vitrin&notice=content-invalid");
   }
-  const previous = getSiteContent().hero.imageId;
+  const previous = (await getSiteContent()).hero.imageId;
   let imageId = form.has("removeImage") ? null : previous;
   const file = form.get("image");
   if (file instanceof File && file.size > 0) {
     try {
       if (file.size > photoByteLimit) throw new RangeError("Fotoğraf boyutu");
-      imageId = saveSiteImage(await prepareSiteImage(new Uint8Array(await file.arrayBuffer())));
+      imageId = await saveSiteImage(await prepareSiteImage(new Uint8Array(await file.arrayBuffer())));
     } catch {
       redirect("/panel?bolum=vitrin&notice=photo");
     }
   }
-  saveSiteContent("hero", { kicker, title, emphasis, description, button, imageId });
-  if (previous !== null && previous !== imageId) deleteSiteImage(previous);
+  await saveSiteContent("hero", { kicker, title, emphasis, description, button, imageId });
+  if (previous !== null && previous !== imageId) await deleteSiteImage(previous);
   refreshStorefront();
   redirect("/panel?bolum=vitrin&notice=content-saved");
 }
@@ -253,7 +253,7 @@ export async function saveAssistant(form: FormData) {
         reply.keywords.length > 200 || reply.answer.length > 500)) {
     redirect("/panel?bolum=whatsapp&notice=assistant-invalid");
   }
-  saveSiteContent("assistant", { active: form.has("active"), greeting, replies, fallback });
+  await saveSiteContent("assistant", { active: form.has("active"), greeting, replies, fallback });
   refreshStorefront();
   redirect("/panel?bolum=whatsapp&notice=content-saved");
 }
@@ -261,12 +261,12 @@ export async function saveAssistant(form: FormData) {
 export async function removeRequest(form: FormData) {
   await requirePanel();
   const id = Number(text(form, "id"));
-  if (Number.isSafeInteger(id)) deleteRequest(id);
+  if (Number.isSafeInteger(id)) await deleteRequest(id);
   redirect("/panel?bolum=talepler&notice=request-deleted");
 }
 
 export async function sendTestNotice() {
   await requirePanel();
-  const status = await notifyShop(getShopSettings().whatsapp, "Deneme ziyaretçisi", "deneme ürünü");
+  const status = await notifyShop((await getShopSettings()).whatsapp, "Deneme ziyaretçisi", "deneme ürünü");
   redirect(`/panel?bolum=talepler&notice=notice-${status}`);
 }
