@@ -250,13 +250,13 @@
 
 /* Yönetim çubuğu, kampanya şeridi, çok satanlar, fotoğraf kareleri ve hızlı yanıt. */
 .preview .campaign :focus-visible { outline-color: currentColor; outline-offset: -3px; }
-.campaign { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 52px; border-bottom: 1px solid #101719; font-size: 1rem; font-weight: 500; text-align: center; }
-.campaign p { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 4px; overflow-wrap: anywhere; animation: campaignIn .35s ease; }
-.campaign a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
+.campaign { position: relative; display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 44px; border-bottom: 1px solid #101719; font-size: .9rem; font-weight: 500; line-height: 1.3; text-align: center; }
+.campaign p { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px; overflow-wrap: anywhere; animation: campaignIn .35s ease; }
+.campaign a { display: inline-flex; align-items: center; min-height: 28px; padding: 0; }
 .campaign a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.campaign p svg { width: 26px; height: 26px; flex: none; stroke-width: 1.4; }
-.campaign button { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; }
-.campaign button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.campaign p svg { width: 18px; height: 18px; flex: none; stroke-width: 1.6; }
+.campaign button { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: inherit; }
+.campaign button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .campaign svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .campaignClose { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
 @keyframes campaignIn { from { opacity: 0; transform: translateY(6px); } }
@@ -361,7 +361,7 @@
 
 @media (max-width: 1119px) { .rail { grid-auto-columns: calc((100% - 2 * clamp(10px, 2vw, 22px)) / 3); } }
 @media (max-width: 760px) {
-  .campaign { padding: 0 48px; font-size: .84rem; }
+  .campaign { padding: 0 38px; font-size: .78rem; }
   .campaignArrow { display: none !important; }
   .rail { grid-auto-columns: 62%; }
   .railArrows { display: none; }
