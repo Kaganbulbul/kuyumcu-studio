@@ -44,7 +44,6 @@ export async function StorefrontFrame({ children, settings, productId, content }
       <footer className={styles.footer}>
         <Link href="/">{store.fullName}</Link>
         <Link href="/kvkk">KVKK</Link>
-        <Link href="/panel">Kuyumcu paneli</Link>
       </footer>
       {assistant.active && (
         <Assistant

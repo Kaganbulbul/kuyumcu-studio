@@ -218,6 +218,7 @@ try {
   assert.doesNotMatch(managed, /Mağaza yönetimi/);
   // The storefront shows no management bar, not even to a signed-in jeweller.
   assert.doesNotMatch(await (await get("/", true)).text(), /Mağaza yönetimi/);
+  assert.doesNotMatch(managed, /Kuyumcu paneli|href="\/panel"/);
   assert.match(await (await get("/kvkk")).text(), /Test kampanyası/);
   const expired = formWith({ active: "on", target: "", startsOn: "", endsOn: "2020-01-01", color: "#1d7a46", icon: "" });
   expired.append("message", "Test kampanyası");
