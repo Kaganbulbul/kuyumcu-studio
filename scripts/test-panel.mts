@@ -9,7 +9,14 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import sharp from "sharp";
-import { applyCatalogQuote, getSiteContent, recordQuoteFailure } from "../src/lib/catalog-store.ts";
+import { applyCatalogQuote, clearLoginFailures, getSiteContent, recordQuoteFailure } from "../src/lib/catalog-store.ts";
+import { safeReturnPath } from "../src/lib/site-gate.ts";
+
+// The sign-in page only returns to this site.
+assert.equal(safeReturnPath("/panel?bolum=fiyat"), "/panel?bolum=fiyat");
+for (const path of ["//evil.com", "/\\evil.com", "/\t/evil.com", "/\n/evil.com", "/.//evil.com", "https://evil.com", null]) {
+  assert.equal(safeReturnPath(path), "/");
+}
 
 const probe = createServer();
 probe.listen(0, "127.0.0.1");
@@ -67,6 +74,14 @@ try {
   assert.equal(wrong.status,303);
   assert.match(wrong.headers.get("location") ?? "",/notice=login/);
   assert.equal(wrong.headers.get("set-cookie"),null);
+  // The limit is 10 and one try is used, so of 40 parallel wrong passwords only 9 may be checked.
+  const burst = await Promise.all(Array.from({ length: 40 }, () => submit(publicPanel, "password", formWith({password:"incorrect"}), false)));
+  const burstNotices = burst.map(response => response.headers.get("location") ?? "");
+  assert.equal(burstNotices.filter(location => location.endsWith("notice=login")).length, 9);
+  assert.equal(burstNotices.filter(location => location.endsWith("notice=login-locked")).length, 31);
+  // Even the right password waits once locked; then the test starts afresh.
+  assert.match((await submit(publicPanel, "password", formWith({password}), false)).headers.get("location") ?? "", /notice=login-locked/);
+  for (const ip of ["127.0.0.1", "::1", "::ffff:127.0.0.1", "local"]) await clearLoginFailures(`panel:${ip}`);
   const login = await submit(publicPanel, "password", formWith({password}), false);
   assert.equal(login.status,303);
   const cookieHeader = login.headers.get("set-cookie");

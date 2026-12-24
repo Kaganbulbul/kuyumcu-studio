@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
-import { clearLoginFailures, countLoginFailures, recordLoginFailure } from "@/lib/catalog-store";
+import { clearLoginFailures, reserveLoginAttempt } from "@/lib/catalog-store";
 
 // Short passwords are easy to guess, so each visitor gets a limited number of tries.
 const windowMs = 15 * 60 * 1000;
@@ -21,11 +21,10 @@ async function visitorKey(scope: string) {
 /** Runs the password check unless this visitor failed too often recently. */
 export async function guardedSignIn(scope: "site" | "panel", check: () => boolean | Promise<boolean>) {
   const key = await visitorKey(scope);
-  if (await countLoginFailures(key, Date.now() - windowMs) >= maxFailures) return "locked" as const;
+  if (!await reserveLoginAttempt(key, Date.now() - windowMs, maxFailures)) return "locked" as const;
   if (await check()) {
     await clearLoginFailures(key);
     return "ok" as const;
   }
-  await recordLoginFailure(key);
   return "wrong" as const;
 }
